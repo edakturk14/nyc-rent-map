@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f0ebdf">
+  <meta name="description" content="Explore median one-bedroom asking rents across 68 New York City neighborhoods, from Zumper's November 2026 snapshot.">
+  <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./map.js"></script>
+  <title>What a 1BR costs right now — NYC rent map</title>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">New York City <span aria-hidden="true">·</span> 68 neighborhoods</p>
+    <h1>What a 1BR <em>costs right now</em></h1>
+    <p class="snapshot">Median 1BR asking rent <span aria-hidden="true">·</span> Nov 2026</p>
+  </header>
+
+  <main class="layout">
+    <section class="map-section" id="explore" aria-labelledby="map-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">01 / The map</p>
+          <h2 id="map-heading">Explore the city</h2>
+        </div>
+        <button type="button" id="clear-selection" class="text-button" hidden>Clear selection</button>
+      </div>
+      <div id="area-detail" class="area-detail">
+        <div class="area-copy">
+          <p id="area-context" class="snapshot">On the map</p>
+          <p id="area-name">Hover or tap a neighborhood</p>
+        </div>
+        <div class="area-value" id="area-value" hidden>
+          <p id="area-rent"></p>
+          <a id="area-source">Zumper source ↗</a>
+        </div>
+      </div>
+      <div class="map-frame" id="map-frame">
+        <svg id="rent-map" aria-label="NYC neighborhood rent map" role="group"></svg>
+        <noscript>Enable JavaScript to explore the map. The <a href="./data/rents.csv">rent data</a> is also available as a CSV.</noscript>
+      </div>
+      <div class="map-key" aria-label="Monthly rent legend">
+        <p class="snapshot">Monthly rent</p>
+        <ul>
+          <li class="bucket-0">&lt; $3k</li>
+          <li class="bucket-1">$3–&lt;4k</li>
+          <li class="bucket-2">$4–&lt;4.5k</li>
+          <li class="bucket-3">$4.5–&lt;5k</li>
+          <li class="bucket-4">$5k+</li>
+          <li class="bucket-missing">Too few</li>
+        </ul>
+      </div>
+      <p class="map-note">Staten Island is outside this map’s coverage. “Too few” means there’s no published median for the area in this snapshot, or fewer than five source listings.</p>
+    </section>
+
+    <section class="rank-section" aria-labelledby="rank-heading">
+      <div class="city-card">
+        <p class="eyebrow">The citywide median</p>
+        <p class="city-value"><a href="https://www.zumper.com/rent-research/new-york-ny" id="city-rent">—</a><span> / month</span></p>
+        <p class="city-date">Zumper’s NYC snapshot · Nov 21, 2026</p>
+      </div>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">02 / The ranking</p>
+          <h2 id="rank-heading">Neighborhood rents</h2>
+        </div>
+      </div>
+      <p class="rank-help">Lowest to highest. Select a neighborhood to find it on the map.</p>
+      <div class="rank-scroll" id="rank-scroll" tabindex="0" role="region" aria-label="Ranked neighborhood rents">
+        <ol id="rank-list"></ol>
+      </div>
+    </section>
+
+    <footer class="sources" id="sources">
+      <p class="eyebrow">03 / The sources</p>
+      <h2>About the numbers</h2>
+      <p><a href="https://www.zumper.com/rent-research/new-york-ny">Zumper Rent Research</a> covers roughly 30 days of asking rents, not signed leases. Neighborhood medians are rounded to the nearest $50; the citywide figure is Zumper’s unrounded median, not an average of the neighborhoods. This is a dated snapshot, not a live feed.</p>
+      <p>Boundaries are <a href="https://data.cityofnewyork.us/d/9nt8-h7nd">NYC Planning’s 2020 Neighborhood Tabulation Areas</a>. They approximate Zumper’s neighborhood boundaries; some combine more than one area.</p>
+      <div class="footer-links">
+        <a href="./data/rents.csv" download>Download the rent data (CSV) ↓</a>
+        <a href="./data/sources.md">Source notes</a>
+        <a class="request-link" href="https://app.devin.ai/sessions/5fce2c8155d14d4693ea9aed2b4ec680">Request changes</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# NYC 1BR rent map
+
+A static, interactive map of Zumper’s November 21, 2026 one-bedroom asking-rent snapshot. Hover or tap a neighborhood to see its median and source; select a ranked row to highlight the corresponding area on the map.
+
+```sh
+python3 -m http.server 8080
+```
+
+Open [localhost:8080](http://localhost:8080). There’s no build step, service worker, or external JavaScript.
+
+The original `data/rents.csv` and `data/sources.md` accompany the site. `data/map.json` is generated from that CSV and [NYC Planning’s 2020 NTA GeoJSON](https://data.cityofnewyork.us/d/9nt8-h7nd):
+
+```sh
+curl -fsSL 'https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500' -o /path/to/nta.geojson
+python3 scripts/build-data.py /path/to/nta.geojson
+```
+
+The 68 published neighborhood values match 92 NTAs. The citywide value is Zumper’s unrounded median; it is not calculated from the neighborhoods. The map follows the source snapshot’s four-borough coverage (no Staten Island).
+
+With the server running, use Node.js 24 and Chrome to run the browser checks:
+
+```sh
+node --test tests/browser.mjs
+```
+
+Set `SCREENSHOT_DIR` to an existing directory for desktop and 390px screenshots. Set `CHROME` if your Chrome executable isn’t on the path as `google-chrome`.

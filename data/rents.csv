@@ -1,0 +1,70 @@
+neighborhood,borough,median_1br_rent,raw_value,listing_count,source,source_url,as_of_date,nta2020,map_status
+Borough Park,Brooklyn,2300,2300,17,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/borough-park,2026-11-21,BK1202,Mapped
+Howard Beach,Queens,2300,2300,11,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/howard-beach,2026-11-21,QN1003,Mapped
+Jackson Heights,Queens,2300,2300,11,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/jackson-heights,2026-11-21,QN0301,Mapped
+Queens Village,Queens,2300,2300,17,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/queens-village,2026-11-21,QN1303,Mapped
+East Elmhurst,Queens,2350,2350,27,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/east-elmhurst,2026-11-21,QN0302,Mapped
+Flushing,Queens,2400,2397.5,26,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/flushing,2026-11-21,QN0704 QN0705 QN0706 QN0707,Mapped
+College Point,Queens,2450,2430,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/college-point,2026-11-21,QN0701,Mapped
+Morris Park,Bronx,2450,2450,23,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/morris-park,2026-11-21,BX1102,Mapped
+Whitestone,Queens,2450,2450,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/whitestone,2026-11-21,QN0702,Mapped
+Inwood,Manhattan,2500,2495,9,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/inwood,2026-11-21,MN1203,Mapped
+Forest Hills,Queens,2500,2500,12,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/forest-hills,2026-11-21,QN0602,Mapped
+Kew Gardens,Queens,2500,2500,9,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/kew-gardens,2026-11-21,QN0901,Mapped
+Parkchester,Bronx,2500,2500,28,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/parkchester,2026-11-21,BX0904,Mapped
+Dyker Heights,Brooklyn,2550,2537.5,23,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/dyker-heights,2026-11-21,BK1002,Mapped
+Brownsville,Brooklyn,2550,2550,20,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/brownsville,2026-11-21,BK1602,Mapped
+Bay Ridge,Brooklyn,2550,2562.5,9,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/bay-ridge,2026-11-21,BK1001,Mapped
+Bedford Park,Bronx,2600,2599,27,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/bedford-park,2026-11-21,BX0702,Mapped
+Canarsie,Brooklyn,2600,2600,18,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/canarsie,2026-11-21,BK1803,Mapped
+East Flatbush,Brooklyn,2600,2600,16,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/east-flatbush,2026-11-21,BK1701 BK1702 BK1703 BK1704,Mapped
+East New York,Brooklyn,2600,2600,24,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/east-new-york,2026-11-21,BK0502 BK0503 BK0505,Mapped
+Soundview,Bronx,2600,2600,20,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/soundview,2026-11-21,BX0901 BX0902,Mapped
+Middle Village,Queens,2650,2650,13,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/middle-village,2026-11-21,QN0504,Mapped
+Kensington,Brooklyn,2700,2695,15,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/kensington,2026-11-21,BK1203,Mapped
+Corona,Queens,2750,2725,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/corona,2026-11-21,QN0303 QN0402,Mapped
+Glendale,Queens,2750,2750,8,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/glendale,2026-11-21,QN0503,Mapped
+Jamaica,Queens,2750,2750,11,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/jamaica,2026-11-21,QN1201,Mapped
+Cypress Hills,Brooklyn,2750,2768,9,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/cypress-hills,2026-11-21,BK0501,Mapped
+Bayside,Queens,2800,2775,13,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/bayside,2026-11-21,QN1102,Mapped
+Washington Heights,Manhattan,2800,2795,14,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/washington-heights,2026-11-21,MN1201 MN1202,Mapped
+Hunts Point,Bronx,2850,2850,14,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/hunts-point,2026-11-21,BX0201,Mapped
+Sheepshead Bay,Brooklyn,2900,2889.5,20,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/sheepshead-bay,2026-11-21,BK1503,Mapped
+Central Harlem,Manhattan,2900,2900,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/central-harlem,2026-11-21,MN1001 MN1002,Mapped
+Coney Island,Brooklyn,2950,2945,14,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/coney-island,2026-11-21,BK1302,Mapped
+Mott Haven,Bronx,2950,2965,13,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/mott-haven,2026-11-21,BX0101,Mapped
+Flatbush,Brooklyn,3000,2997,30,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/flatbush,2026-11-21,BK1401 BK1402,Mapped
+Prospect Lefferts Gardens,Brooklyn,3000,3000,28,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/prospect-lefferts-gardens,2026-11-21,BK0902,Mapped
+Ridgewood,Queens,3150,3125,17,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/ridgewood,2026-11-21,QN0502,Mapped
+Bed-Stuy,Brooklyn,3150,3150,35,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/bedford-stuyvesant,2026-11-21,BK0301 BK0302,Mapped
+Astoria,Queens,3300,3275,51,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/astoria,2026-11-21,QN0101 QN0102 QN0103 QN0104,Mapped
+Windsor Terrace,Brooklyn,3400,3400,28,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/windsor-terrace,2026-11-21,BK0701,Mapped
+Bushwick,Brooklyn,3450,3444.5,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/bushwick,2026-11-21,BK0401 BK0402,Mapped
+Maspeth,Queens,3700,3699,28,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/maspeth,2026-11-21,QN0501,Mapped
+Crown Heights,Brooklyn,3800,3800,39,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/crown-heights,2026-11-21,BK0802 BK0901,Mapped
+Prospect Heights,Brooklyn,3800,3812.5,18,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/prospect-heights,2026-11-21,BK0801,Mapped
+Woodside,Queens,3850,3862.5,28,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/woodside,2026-11-21,QN0203,Mapped
+Carroll Gardens,Brooklyn,3950,3926,20,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/carroll-gardens,2026-11-21,BK0601,Mapped
+Long Island City,Queens,4300,4302.5,67,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/long-island-city,2026-11-21,QN0201,Mapped
+Downtown Brooklyn,Brooklyn,4450,4465,66,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/downtown-brooklyn,2026-11-21,BK0202,Mapped
+Financial District,Manhattan,4500,4500,377,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/financial-district,2026-11-21,MN0101,Mapped
+Morningside Heights,Manhattan,4600,4600,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/morningside-heights,2026-11-21,MN0901,Mapped
+Greenpoint,Brooklyn,4650,4650,42,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/greenpoint,2026-11-21,BK0101,Mapped
+Lower East Side,Manhattan,4700,4720,41,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/lower-east-side,2026-11-21,MN0302,Mapped
+Fort Greene,Brooklyn,4700,4724,32,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/fort-greene,2026-11-21,BK0203,Mapped
+Williamsburg,Brooklyn,4850,4850,71,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/williamsburg,2026-11-21,BK0102 BK0103,Mapped
+Hell's Kitchen,Manhattan,4950,4950,197,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/hell's-kitchen,2026-11-21,MN0402,Mapped
+Upper East Side,Manhattan,5000,5000,241,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/upper-east-side,2026-11-21,MN0801 MN0802 MN0803,Mapped
+Hamilton Heights,Manhattan,5050,5030,25,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/hamilton-heights,2026-11-21,MN0903,Mapped
+Chinatown,Manhattan,5050,5050,27,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/chinatown,2026-11-21,MN0301,Mapped
+Murray Hill,Manhattan,5200,5195,97,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/murray-hill,2026-11-21,MN0603,Mapped
+Upper West Side,Manhattan,5200,5200,256,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/upper-west-side,2026-11-21,MN0701 MN0702 MN0703,Mapped
+East Village,Manhattan,5250,5230,63,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/east-village,2026-11-21,MN0303,Mapped
+Midtown East,Manhattan,5650,5640,136,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/midtown-east,2026-11-21,MN0604,Mapped
+Gramercy Park,Manhattan,5900,5900,27,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/gramercy-park,2026-11-21,MN0602,Mapped
+West Village,Manhattan,6000,5995,114,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/west-village,2026-11-21,MN0203,Mapped
+Chelsea,Manhattan,6200,6200,275,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/chelsea,2026-11-21,MN0401,Mapped
+SoHo,Manhattan,6350,6372.5,27,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/soho,2026-11-21,MN0201,Mapped
+Tribeca,Manhattan,6500,6500,61,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/tribeca,2026-11-21,MN0102,Mapped
+Flatiron District,Manhattan,6750,6750,22,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny/flatiron-district,2026-11-21,MN0501,Mapped
+New York City,New York City,4750,4769,3415,Zumper Rent Research,https://www.zumper.com/rent-research/new-york-ny,2026-11-21,,Citywide
