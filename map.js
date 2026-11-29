@@ -49,13 +49,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   };
   fitDesktopLabels();
   new ResizeObserver(fitDesktopLabels).observe(map);
-  const defs = svg("defs");
-  const pattern = svg("pattern", { id: "missing-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(32)" });
-  pattern.append(
-    svg("rect", { width: 8, height: 8, fill: "var(--missing)" }),
-    svg("path", { d: "M0,0V8", stroke: "var(--hatch)", "stroke-width": .75 }),
-  );
-  defs.append(pattern);
+  const land = svg("g", { class: "map-land", "aria-hidden": "true" });
   const areaLayer = svg("g");
   const boroughOutlines = svg("g", { class: "borough-outlines", "aria-hidden": "true" });
   const boroughNames = svg("g", { class: "borough-names", "aria-hidden": "true" });
@@ -72,7 +66,6 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   const rows = [...document.querySelectorAll(".rank-row")];
   const mapped = [];
   const keys = new Map();
-  const selections = new Set();
   const compare = [];
   const labelNodes = [];
   let navigation;
@@ -98,7 +91,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   function price(selection) {
-    return selection.rent == null ? "No data" : dollars.format(selection.rent);
+    return dollars.format(selection.rent);
   }
 
   function render() {
@@ -115,16 +108,11 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     if (card) {
       $("#area-context").textContent = card.borough;
       $("#area-name").textContent = card.name;
-      $("#area-rent").textContent = card.rent == null ? price(card) : `${price(card)} / month`;
-      source.hidden = !card.url;
-      $("#source-note").hidden = !card.url;
-      const sample = $("#area-sample");
-      sample.hidden = card.rent == null;
-      sample.textContent = card.rent == null ? "" : `${card.listings.toLocaleString("en-US")} listings · approximate boundary`;
-      if (card.url) source.href = card.url;
-      else source.removeAttribute("href");
+      $("#area-rent").textContent = `${price(card)} / month`;
+      $("#area-sample").textContent = `${card.listings.toLocaleString("en-US")} listings · approximate boundary`;
+      source.href = card.url;
       const inCompare = compare.includes(card);
-      compareToggle.hidden = !pinned || card.rent == null;
+      compareToggle.hidden = !pinned;
       compareToggle.disabled = !inCompare && compare.length >= 3;
       compareToggle.textContent = inCompare ? "Remove from compare" : compareToggle.disabled ? "Compare full (3)" : "Add to compare";
       showComparison.hidden = compare.length === 0;
@@ -172,7 +160,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   compareToggle.addEventListener("click", () => {
-    if (!pinned || pinned.rent == null) return;
+    if (!pinned) return;
     const index = compare.indexOf(pinned);
     if (index >= 0) compare.splice(index, 1);
     else if (compare.length < 3) compare.push(pinned);
@@ -267,8 +255,6 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     }
     $("#tooltip-name").textContent = selection.name;
     $("#tooltip-rent").textContent = price(selection);
-    $("#tooltip-source").hidden = !selection.url;
-    $("#tooltip-source").textContent = selection.url ? "Zumper · click to see source" : "";
     tooltip.hidden = false;
     const bounds = frame.getBoundingClientRect();
     const maxLeft = bounds.width - tooltip.offsetWidth - 8;
@@ -281,11 +267,15 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   for (const area of areas) {
-    const selection = area.rentId === null ? { ...area, paths: [] } : mapped[area.rentId];
+    const path = svg("path", { d: area.path });
+    if (area.rentId === null) {
+      land.append(path);
+      continue;
+    }
+    const selection = mapped[area.rentId];
     if (!selection.shape) {
-      const color = selection.bucket ?? (area.muted ? "park" : "bucket-missing");
       const shape = svg("g", {
-        class: `map-area ${color}`,
+        class: `map-area ${selection.bucket}`,
         role: "button",
         "aria-label": `${selection.name}, ${selection.borough}: ${price(selection)}`,
         "aria-pressed": "false",
@@ -294,10 +284,9 @@ function buildMap({ areas, boroughs, width, height, labels }) {
       selection.shape = shape;
       areaLayer.append(shape);
       keys.set(shape, selection);
-      selections.add(selection);
     }
     selection.paths.push(area.path);
-    selection.shape.append(svg("path", { d: area.path }));
+    selection.shape.append(path);
     (selection.aliases ??= new Set()).add(area.name);
   }
   updateTabStop(mapped[Number(rows[0].dataset.rentId)]);
@@ -321,7 +310,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     selection.label = label;
     labelNodes.push({ label, x, y });
   }
-  map.append(defs, areaLayer, boroughOutlines, boroughNames, lineLayer, compareOutlines, outline, labelLayer);
+  map.append(land, areaLayer, boroughOutlines, boroughNames, lineLayer, compareOutlines, outline, labelLayer);
   navigation = addMapNavigation(map, frame, width, height, scale => {
     for (const { label, x, y } of labelNodes) label.setAttribute("transform", `translate(${x} ${y}) scale(${1 / scale})`);
     hover = null;
@@ -331,22 +320,6 @@ function buildMap({ areas, boroughs, width, height, labels }) {
 
   function getSelection(target) {
     return target instanceof Element ? keys.get(target.closest(".map-area, .map-label")) ?? null : null;
-  }
-
-  function hitTest(event) {
-    const target = getSelection(event.target);
-    if (event.pointerType !== "touch" || event.target.closest(".map-label")) return target;
-    const rect = event.target.closest(".map-area path")?.getBoundingClientRect();
-    if (target && (target.rent != null || Math.min(rect?.width ?? 0, rect?.height ?? 0) >= 14)) return target;
-    for (const radius of [3, 6]) {
-      for (let angle = 0; angle < 2 * Math.PI; angle += Math.PI / 4) {
-        const candidate = getSelection(document.elementFromPoint(
-          event.clientX + radius * Math.cos(angle), event.clientY + radius * Math.sin(angle),
-        ));
-        if (candidate?.rent != null) return candidate;
-      }
-    }
-    return target;
   }
 
   map.addEventListener("pointermove", event => {
@@ -365,7 +338,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   });
   map.addEventListener("click", event => {
     if (navigation.suppressClick()) return;
-    const selection = hitTest(event);
+    const selection = getSelection(event.target);
     if (selection) activate(selection);
   });
   document.addEventListener("pointerdown", () => { keyboardMode = false; }, true);
@@ -402,7 +375,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     const from = selection.shape.getBBox();
     let minimum = Infinity;
     let next = null;
-    for (const candidate of selections) {
+    for (const candidate of mapped) {
       if (candidate === selection) continue;
       const to = candidate.shape.getBBox();
       const dx = to.x + to.width / 2 - from.x - from.width / 2;
@@ -442,7 +415,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   const abbreviations = { williamsburg: ["wburg"], bedstuy: ["bedfordstuyvesant"] };
-  const catalog = [...selections].map(selection => ({
+  const catalog = mapped.map(selection => ({
     selection,
     terms: [...new Set([selection.name, ...selection.aliases])].map(normalize)
       .concat(abbreviations[normalize(selection.name)] ?? []),
@@ -471,7 +444,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
       .slice(0, 6).map(entry => entry.selection);
     results.replaceChildren();
     if (!matches.length) {
-      const message = span("No matching neighborhood in the four mapped boroughs.", "p");
+      const message = span("No matching neighborhood in this snapshot.", "p");
       message.setAttribute("role", "status");
       results.append(message);
     }

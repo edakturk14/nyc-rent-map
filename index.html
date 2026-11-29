@@ -34,7 +34,7 @@
   <main class="layout">
     <form class="neighborhood-search" id="neighborhood-search" role="search">
       <label for="search-input">Find a neighborhood</label>
-      <input id="search-input" type="search" placeholder="e.g. Park Slope or Chelsea" autocomplete="off" aria-controls="search-results" disabled>
+      <input id="search-input" type="search" placeholder="e.g. Chelsea or Williamsburg" autocomplete="off" aria-controls="search-results" disabled>
       <button type="submit" id="search-button" disabled>Find</button>
       <div id="search-results" class="search-results" hidden></div>
     </form>
@@ -47,7 +47,6 @@
           <li class="bucket-2">$4–5k</li>
           <li class="bucket-3">$5–6k</li>
           <li class="bucket-4">$6k+</li>
-          <li class="bucket-missing">No data</li>
         </ul>
         <div class="map-controls" role="group" aria-label="Map zoom">
           <span aria-hidden="true">Zoom</span>
@@ -66,7 +65,7 @@
         <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden>
           <span id="tooltip-name"></span>
           <strong id="tooltip-rent"></strong>
-          <span id="tooltip-source"></span>
+          <span id="tooltip-source">Zumper · click to see source</span>
         </div>
         <noscript><style>#map-status { display: none; }</style>Enable JavaScript to explore the map. <a class="text-button" href="./data/rents.csv">Download rent data (CSV)</a></noscript>
       </div>
@@ -86,7 +85,7 @@
           <button type="button" id="show-comparison" class="text-button" hidden>View compare</button>
           <button type="button" id="back-to-list" class="text-button" hidden>Back to list ↑</button>
         </div>
-        <p class="area-note" id="source-note" hidden>Zumper defaults to All beds; its live figures may differ from the Nov 21 snapshot.</p>
+        <p class="area-note" id="source-note">Zumper defaults to All beds; its live figures may differ from the Nov 21 snapshot.</p>
       </aside>
     </section>
 
@@ -186,7 +185,6 @@
       <h2>About the numbers</h2>
       <p>The November 21, 2026 Zumper Rent Research snapshot covers roughly 30 days of one-bedroom asking rents across property types. It isn’t a record of signed leases or a live feed. Neighborhood medians are rounded to the nearest $50; the unrounded citywide median comes from 3,415 listings, not an average of the neighborhoods.</p>
       <p>The NYC Planning 2020 Neighborhood Tabulation Areas are statistical boundaries that approximate Zumper’s listing areas. Some neighborhood shapes combine more than one NTA. For example, the Tribeca shape includes Civic Center, but the median is for Zumper’s Tribeca listings.</p>
-      <p>“No data” means Zumper didn’t publish a median for the area in this snapshot or there were fewer than five listings.</p>
       <nav class="footer-links" aria-label="Data sources">
         <a href="./data/rents.csv" download>Download the rent data (CSV) ↓</a>
         <a href="https://www.zumper.com/rent-research/new-york-ny">Zumper Rent Research ↗</a>

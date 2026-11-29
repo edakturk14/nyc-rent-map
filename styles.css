@@ -26,14 +26,12 @@
   --accent: #90432f;
   --rule: #ccc4b3;
   --water: #ebece2;
-  --park: #dbe3d6;
+  --land: #e4e4d6;
   --low: #52716b;
   --mid-low: #a9bab0;
   --mid: #d9ceab;
   --mid-high: #d4ab97;
   --high: #9f6048;
-  --missing: #f7f5ed;
-  --hatch: #d4cec0;
   --serif: Fraunces, Georgia, serif;
   --mono: ui-monospace, "Courier New", monospace;
   font-family: Inter, Arial, sans-serif;
@@ -291,8 +289,7 @@ h2 {
 .bucket-2 { --bucket: var(--mid); }
 .bucket-3 { --bucket: var(--mid-high); }
 .bucket-4 { --bucket: var(--high); }
-.bucket-missing { --bucket: var(--missing); }
-.park { --bucket: var(--park); }
+.map-land { fill: var(--land); fill-rule: evenodd; pointer-events: none; }
 .map-area { cursor: pointer; }
 .map-area path {
   fill: var(--bucket);
@@ -302,7 +299,6 @@ h2 {
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.map-area.bucket-missing path { fill: url(#missing-hatch); stroke: #a49d8d; }
 .map-area:focus { outline: none; }
 .map-area:focus-visible path { stroke: var(--ink); stroke-width: 2.8; }
 .highlight path {
@@ -386,9 +382,6 @@ h2 {
   border: 1px solid #665e50;
   background: var(--bucket);
   content: "";
-}
-.map-key .bucket-missing::before {
-  background: repeating-linear-gradient(120deg, var(--missing) 0 3px, var(--hatch) 3px 4px);
 }
 .map-note, .rank-help, .sources p:not(.eyebrow) {
   font-size: .83rem;
@@ -510,7 +503,7 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
 
 @media (min-width: 550px) {
   #rank-list { grid-auto-flow: column; grid-template: repeat(34, auto) / repeat(2, minmax(0, 1fr)); }
-  .map-key ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .map-key ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
   .masthead-date { flex-direction: column; gap: .18rem; }

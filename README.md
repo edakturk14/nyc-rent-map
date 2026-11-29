@@ -10,7 +10,7 @@ python3 -m http.server 8080
 
 Open [localhost:8080](http://localhost:8080). There’s no build step, service worker, or external JavaScript.
 
-The original `data/rents.csv` and `data/sources.md` accompany the site. The static ranking in `index.html` and the simplified shared-boundary geometry in `data/map.json` are generated from that CSV and [NYC Planning’s 2020 NTA GeoJSON](https://data.cityofnewyork.us/d/9nt8-h7nd):
+The original `data/rents.csv` and the source notes in `data/sources.md` accompany the site. The static ranking in `index.html` and the simplified shared-boundary geometry in `data/map.json` are generated from that CSV and [NYC Planning’s 2020 NTA GeoJSON](https://data.cityofnewyork.us/d/9nt8-h7nd):
 
 ```sh
 curl -fsSL 'https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500' -o /path/to/nta.geojson

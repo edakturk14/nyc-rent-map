@@ -217,7 +217,6 @@ def build(source):
             "name": props["ntaname"],
             "borough": props["boroname"],
             "rentId": index,
-            "muted": props["ntatype"] != "0",
             "path": svg_path(shape),
         })
         if index is not None:
