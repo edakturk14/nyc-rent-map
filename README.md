@@ -1,6 +1,6 @@
 # NYC 1BR rent map
 
-A static, interactive map of Zumper’s November 21, 2026 one-bedroom asking-rent snapshot. Hover or tap a neighborhood to see its median and source; select a ranked row to highlight the corresponding area on the map.
+A static, interactive map of Zumper’s November 21, 2026 one-bedroom asking-rent snapshot. Hover or tap a neighborhood to see its median and source, search by name (including areas without a published median), or select a ranked row to locate its area on the map.
 
 ```sh
 python3 -m http.server 8080
@@ -8,7 +8,7 @@ python3 -m http.server 8080
 
 Open [localhost:8080](http://localhost:8080). There’s no build step, service worker, or external JavaScript.
 
-The original `data/rents.csv` and `data/sources.md` accompany the site. `data/map.json` is generated from that CSV and [NYC Planning’s 2020 NTA GeoJSON](https://data.cityofnewyork.us/d/9nt8-h7nd):
+The original `data/rents.csv` and `data/sources.md` accompany the site. The static ranking in `index.html` and the simplified shared-boundary geometry in `data/map.json` are generated from that CSV and [NYC Planning’s 2020 NTA GeoJSON](https://data.cityofnewyork.us/d/9nt8-h7nd):
 
 ```sh
 curl -fsSL 'https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500' -o /path/to/nta.geojson
@@ -23,4 +23,4 @@ With the server running, use Node.js 24 and Chrome to run the browser checks:
 node --test tests/browser.mjs
 ```
 
-Set `SCREENSHOT_DIR` to an existing directory for desktop and 390px screenshots. Set `CHROME` if your Chrome executable isn’t on the path as `google-chrome`.
+Set `SCREENSHOT_DIR` to an existing directory for desktop and mobile screenshots, or `SHARE_IMAGE_FILE=assets/share.png` to regenerate the social card from the rendered map. Set `CHROME` if your Chrome executable isn’t on the path as `google-chrome`.

@@ -1,11 +1,18 @@
-const map = document.querySelector("#rent-map");
-const rankList = document.querySelector("#rank-list");
-const clearButton = document.querySelector("#clear-selection");
-const areaContext = document.querySelector("#area-context");
-const areaName = document.querySelector("#area-name");
-const areaValue = document.querySelector("#area-value");
-const areaRent = document.querySelector("#area-rent");
-const areaSource = document.querySelector("#area-source");
+const $ = selector => document.querySelector(selector);
+const map = $("#rent-map");
+const frame = $("#map-frame");
+const details = $("#area-detail");
+const clear = $("#clear-selection");
+const back = $("#back-to-list");
+const source = $("#area-source");
+const explanation = $("#area-explanation");
+const tooltip = $("#map-tooltip");
+const search = $("#neighborhood-search");
+const query = $("#search-input");
+const results = $("#search-results");
+const status = $("#map-status");
+const recovery = $("#map-recovery");
+const retry = $("#retry-map");
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -19,57 +26,91 @@ function svg(name, attributes = {}) {
   return node;
 }
 
-function span(className, text) {
-  const node = document.createElement("span");
-  node.className = className;
+function span(text, tag = "span") {
+  const node = document.createElement(tag);
   node.textContent = text;
   return node;
 }
 
-function bucket(rent) {
-  const index = [3000, 4000, 4500, 5000].findIndex(limit => rent < limit);
-  return `bucket-${index === -1 ? 4 : index}`;
+function normalize(text) {
+  return text.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function buildMap({ areas, rents, city, width, height, labelOrder }) {
-  const cityRent = document.querySelector("#city-rent");
-  cityRent.textContent = dollars.format(city.rent);
-  cityRent.href = city.url;
+function buildMap({ areas, width, height, labels }) {
   map.setAttribute("viewBox", `0 0 ${width} ${height}`);
-
+  const defs = svg("defs");
+  const pattern = svg("pattern", { id: "missing-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(32)" });
+  pattern.append(
+    svg("rect", { width: 8, height: 8, fill: "var(--missing)" }),
+    svg("path", { d: "M0,0V8", stroke: "var(--hatch)", "stroke-width": 1.5 }),
+  );
+  defs.append(pattern);
   const areaLayer = svg("g");
-  const highlight = svg("g", { class: "highlight", "aria-hidden": "true" });
-  const labels = svg("g", { class: "map-labels", "aria-hidden": "true" });
-  const mapped = rents.map(rent => ({ ...rent, paths: [] }));
+  const outline = svg("g", { class: "highlight", "aria-hidden": "true" });
+  const lineLayer = svg("g", { class: "leader-lines", "aria-hidden": "true" });
+  const labelLayer = svg("g", { class: "map-labels", "aria-hidden": "true" });
+  const rows = [...document.querySelectorAll(".rank-row")];
+  const mapped = [];
   const keys = new Map();
+  const selections = new Set();
   let pinned = null;
-  let hovered = null;
-  let focused = null;
+  let keyboardFocus = null;
+  let hover = null;
+  let tabStop = null;
+  let keyboardMode = false;
+  let returnRow = null;
+  let matches = [];
 
-  function render() {
-    const active = hovered ?? focused ?? pinned;
-    highlight.replaceChildren();
-    if (active) {
-      for (const className of ["halo", "outline"]) {
-        for (const path of active.paths) highlight.append(svg("path", { d: path, class: className }));
-      }
-    }
-    areaContext.textContent = active?.borough ?? "On the map";
-    areaName.textContent = active?.name ?? "Hover or tap a neighborhood";
-    areaValue.hidden = !active;
-    areaRent.textContent = active?.rent == null ? "Too few" : dollars.format(active.rent);
-    areaSource.hidden = !active?.url;
-    if (active?.url) areaSource.href = active.url;
-    else areaSource.removeAttribute("href");
-    clearButton.hidden = pinned === null;
+  for (const row of rows) {
+    mapped[Number(row.dataset.rentId)] = {
+      name: row.querySelector(".rank-name").textContent,
+      borough: row.querySelector(".rank-borough").textContent,
+      rent: Number(row.dataset.rent),
+      url: row.dataset.source,
+      bucket: row.dataset.bucket,
+      paths: [],
+      row,
+    };
   }
 
-  function pin(selection) {
+  function price(selection) {
+    return selection.rent == null ? "No published median" : dollars.format(selection.rent);
+  }
+
+  function render() {
+    const card = keyboardFocus ?? pinned;
+    const active = keyboardFocus ?? hover ?? pinned;
+    outline.replaceChildren();
+    if (active) {
+      for (const className of ["halo", "outline"]) {
+        for (const path of active.paths) outline.append(svg("path", { d: path, class: className }));
+      }
+    }
+    details.hidden = !card;
+    back.hidden = card !== pinned || !returnRow;
+    if (card) {
+      $("#area-context").textContent = card.borough;
+      $("#area-name").textContent = card.name;
+      $("#area-rent").textContent = card.rent == null ? price(card) : `${price(card)} / month`;
+      source.hidden = !card.url;
+      if (card.url) source.href = card.url;
+      else source.removeAttribute("href");
+      explanation.hidden = card.rent != null;
+      if (card.rent == null) {
+        explanation.textContent = card.muted
+          ? "This is a nonresidential or park area, not included in the rent snapshot."
+          : "“Too few” means no published median in this snapshot or fewer than five source listings.";
+      }
+    }
+  }
+
+  function setPinned(selection, row = null) {
     if (pinned) {
       pinned.shape.setAttribute("aria-pressed", "false");
       pinned.row?.setAttribute("aria-pressed", "false");
     }
-    pinned = pinned === selection ? null : selection;
+    pinned = selection;
+    returnRow = row;
     if (pinned) {
       pinned.shape.setAttribute("aria-pressed", "true");
       pinned.row?.setAttribute("aria-pressed", "true");
@@ -77,125 +118,323 @@ function buildMap({ areas, rents, city, width, height, labelOrder }) {
     render();
   }
 
+  function updateTabStop(selection) {
+    if (tabStop) tabStop.shape.setAttribute("tabindex", "-1");
+    tabStop = selection;
+    tabStop.shape.setAttribute("tabindex", "0");
+  }
+
+  function makeVisible(selection, always = false) {
+    const box = selection.shape.getBoundingClientRect();
+    const bottom = details.hidden ? innerHeight : details.getBoundingClientRect().top;
+    const center = (box.top + box.bottom) / 2;
+    if (always || center < 44 || center > bottom - 16) {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: scrollY + center - Math.max(55, bottom * .48), behavior: always && !reduced ? "smooth" : "instant" });
+    }
+  }
+
+  function activate(selection, row = null, reveal = false) {
+    const previous = pinned;
+    hover = null;
+    tooltip.hidden = true;
+    if (previous === selection) {
+      keyboardFocus = null;
+      setPinned(null);
+      return;
+    }
+    if (!keyboardMode) keyboardFocus = null;
+    setPinned(selection, row);
+    if (reveal) {
+      updateTabStop(selection);
+      selection.shape.focus({ preventScroll: true });
+      makeVisible(selection, true);
+    }
+  }
+
+  function clearSelection() {
+    const restore = details.contains(document.activeElement) ? pinned ?? keyboardFocus : null;
+    if (restore) {
+      updateTabStop(restore);
+      restore.shape.focus({ preventScroll: true });
+    }
+    keyboardFocus = null;
+    hover = null;
+    tooltip.hidden = true;
+    setPinned(null);
+    if (restore) makeVisible(restore);
+  }
+
+  function moveTooltip(selection, event) {
+    if (!selection || keyboardFocus) {
+      tooltip.hidden = true;
+      return;
+    }
+    $("#tooltip-name").textContent = selection.name;
+    $("#tooltip-rent").textContent = price(selection);
+    $("#tooltip-source").textContent = selection.url ? "Zumper · click to see source" : "No rent in this snapshot";
+    tooltip.hidden = false;
+    const bounds = frame.getBoundingClientRect();
+    const maxLeft = bounds.width - tooltip.offsetWidth - 8;
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const above = y - tooltip.offsetHeight - 12;
+    const top = above >= 8 ? above : y + 12;
+    tooltip.style.left = `${Math.max(8, Math.min(x + 12, maxLeft))}px`;
+    tooltip.style.top = `${Math.max(8, Math.min(top, bounds.height - tooltip.offsetHeight - 8))}px`;
+  }
+
   for (const area of areas) {
     const selection = area.rentId === null ? { ...area, paths: [] } : mapped[area.rentId];
-    const muted = area.muted && selection.rent == null;
     if (!selection.shape) {
-      const color = muted ? "park" : selection.rent == null ? "bucket-missing" : bucket(selection.rent);
-      const shape = svg("g", { class: `map-area ${color}` });
+      const color = selection.bucket ?? (area.muted ? "park" : "bucket-missing");
+      const shape = svg("g", {
+        class: `map-area ${color}`,
+        role: "button",
+        "aria-label": `${selection.name}, ${selection.borough}: ${price(selection)}`,
+        "aria-pressed": "false",
+        tabindex: "-1",
+      });
       selection.shape = shape;
       areaLayer.append(shape);
-      if (!muted) {
-        const value = selection.rent == null ? "Too few listings" : dollars.format(selection.rent);
-        shape.setAttribute("role", "button");
-        shape.setAttribute("aria-label", `${selection.name}, ${selection.borough}: ${value}`);
-        shape.setAttribute("aria-pressed", "false");
-        shape.setAttribute("tabindex", selection.rent == null ? "-1" : "0");
-        keys.set(shape, selection);
-      } else {
-        shape.setAttribute("aria-hidden", "true");
-      }
+      keys.set(shape, selection);
+      selections.add(selection);
     }
     selection.paths.push(area.path);
     selection.shape.append(svg("path", { d: area.path }));
+    (selection.aliases ??= new Set()).add(area.name);
   }
+  updateTabStop(mapped[Number(rows[0].dataset.rentId)]);
+
+  for (const [i, [x, y, anchorX, anchorY]] of labels.entries()) {
+    const selection = mapped[i];
+    if (Math.hypot(x - anchorX, y - anchorY) >= 12) {
+      lineLayer.append(svg("line", { x1: anchorX, y1: anchorY, x2: x, y2: y }));
+    }
+    const label = svg("g", { class: "map-label" });
+    const text = svg("text", { x, y });
+    text.textContent = `$${(Math.floor((selection.rent + 50) / 100) / 10).toFixed(1)}k`;
+    label.append(text);
+    const target = svg("rect", { x: x - 30, y: y - 13, width: 60, height: 26 });
+    label.append(target);
+    labelLayer.append(label);
+    keys.set(label, selection);
+  }
+  map.append(defs, areaLayer, lineLayer, outline, labelLayer);
 
   function getSelection(target) {
-    return target instanceof Element ? keys.get(target.closest(".map-area")) ?? null : null;
+    return target instanceof Element ? keys.get(target.closest(".map-area, .map-label")) ?? null : null;
   }
 
-  areaLayer.addEventListener("pointerover", event => {
+  function hitTest(event) {
+    const target = getSelection(event.target);
+    if (event.pointerType !== "touch" || event.target.closest(".map-label")) return target;
+    const rect = event.target.closest(".map-area path")?.getBoundingClientRect();
+    if (target && (target.rent != null || Math.min(rect?.width ?? 0, rect?.height ?? 0) >= 14)) return target;
+    for (const radius of [3, 6]) {
+      for (let angle = 0; angle < 2 * Math.PI; angle += Math.PI / 4) {
+        const candidate = getSelection(document.elementFromPoint(
+          event.clientX + radius * Math.cos(angle), event.clientY + radius * Math.sin(angle),
+        ));
+        if (candidate?.rent != null) return candidate;
+      }
+    }
+    return target;
+  }
+
+  map.addEventListener("pointermove", event => {
     if (event.pointerType === "touch") return;
     const next = getSelection(event.target);
-    if (next !== hovered) {
-      hovered = next;
+    if (next !== hover) {
+      hover = next;
       render();
     }
+    moveTooltip(next, event);
   });
-  areaLayer.addEventListener("pointerout", event => {
-    if (event.pointerType === "touch") return;
-    const next = getSelection(event.relatedTarget);
-    if (next !== hovered) {
-      hovered = next;
+  map.addEventListener("pointerleave", () => {
+    hover = null;
+    tooltip.hidden = true;
+    render();
+  });
+  map.addEventListener("click", event => {
+    const selection = hitTest(event);
+    if (selection) activate(selection);
+  });
+  document.addEventListener("pointerdown", () => { keyboardMode = false; }, true);
+  document.addEventListener("keydown", () => { keyboardMode = true; }, true);
+  map.addEventListener("focusin", event => {
+    const selection = getSelection(event.target);
+    if (!selection) return;
+    updateTabStop(selection);
+    if (keyboardMode || event.target.matches(":focus-visible")) {
+      keyboardFocus = selection;
+      tooltip.hidden = true;
       render();
+      makeVisible(selection);
     }
   });
-  areaLayer.addEventListener("focusin", event => {
-    focused = getSelection(event.target);
-    render();
-  });
-  areaLayer.addEventListener("focusout", () => {
-    focused = null;
-    render();
-  });
-  areaLayer.addEventListener("click", event => {
-    const selection = getSelection(event.target);
-    if (selection) pin(selection);
-  });
-  areaLayer.addEventListener("keydown", event => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const selection = getSelection(event.target);
-    if (selection) {
-      event.preventDefault();
-      pin(selection);
-    }
-  });
-  function clearSelection() {
-    hovered = null;
-    focused = null;
-    pin(null);
-  }
-  clearButton.addEventListener("click", clearSelection);
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && pinned) clearSelection();
-  });
-
-  mapped
-    .slice()
-    .sort((a, b) => a.rent - b.rent || a.name.localeCompare(b.name))
-    .forEach((selection, index) => {
-      const item = document.createElement("li");
-      const row = document.createElement("button");
-      row.type = "button";
-      row.className = "rank-row";
-      row.setAttribute("aria-pressed", "false");
-      const rank = span("rank-number", String(index + 1).padStart(2, "0"));
-      const text = document.createElement("span");
-      text.append(span("rank-name", selection.name), span("rank-borough", selection.borough));
-      row.append(rank, text, span(`rank-rent ${bucket(selection.rent)}`, dollars.format(selection.rent)));
-      row.addEventListener("click", () => {
-        hovered = null;
-        focused = null;
-        pin(selection);
-        const detail = document.querySelector("#area-detail");
-        if (pinned && detail.getBoundingClientRect().top < 0) {
-          const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          document.querySelector("#explore").scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
-        }
-      });
-      selection.row = row;
-      item.append(row);
-      rankList.append(item);
+  for (const region of [map, details]) {
+    region.addEventListener("focusout", event => {
+      if (map.contains(event.relatedTarget) || details.contains(event.relatedTarget)) return;
+      keyboardFocus = null;
+      render();
     });
-
-  const anchors = [];
-  for (const id of labelOrder) {
-    const { anchor: [x, y], rent } = mapped[id];
-    if (anchors.some(([ax, ay]) => Math.abs(ax - x) < 36 && Math.abs(ay - y) < 13)) continue;
-    anchors.push([x, y]);
-    const label = svg("text", { x, y });
-    label.textContent = `$${rent / 1000}k`;
-    labels.append(label);
   }
-  map.append(areaLayer, highlight, labels);
+  map.addEventListener("keydown", event => {
+    const selection = getSelection(event.target);
+    if (!selection) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      activate(selection);
+      return;
+    }
+    const direction = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const from = selection.shape.getBBox();
+    let minimum = Infinity;
+    let next = null;
+    for (const candidate of selections) {
+      if (candidate === selection) continue;
+      const to = candidate.shape.getBBox();
+      const dx = to.x + to.width / 2 - from.x - from.width / 2;
+      const dy = to.y + to.height / 2 - from.y - from.height / 2;
+      const [u, v] = direction;
+      const parallel = dx * u + dy * v;
+      const perpendicular = Math.abs(dx * v - dy * u);
+      if (parallel <= 0) continue;
+      const score = parallel + perpendicular * 2 + perpendicular * perpendicular / parallel;
+      if (score < minimum) {
+        minimum = score;
+        next = candidate;
+      }
+    }
+    if (next) next.shape.focus({ preventScroll: true });
+  });
+
+  clear.addEventListener("click", clearSelection);
+  back.addEventListener("click", () => {
+    const row = returnRow;
+    if (!row) return;
+    keyboardFocus = null;
+    hover = null;
+    row.focus({ preventScroll: true });
+    setPinned(null);
+    row.scrollIntoView({ block: "center" });
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.defaultPrevented && (pinned || keyboardFocus || hover)) {
+      event.preventDefault();
+      clearSelection();
+    }
+  });
+  for (const selection of mapped) {
+    selection.row.disabled = false;
+    selection.row.addEventListener("click", () => activate(selection, selection.row, true));
+  }
+
+  const abbreviations = { williamsburg: ["wburg"], bedstuy: ["bedfordstuyvesant"] };
+  const catalog = [...selections].map(selection => ({
+    selection,
+    terms: [...new Set([selection.name, ...selection.aliases])].map(normalize)
+      .concat(abbreviations[normalize(selection.name)] ?? []),
+  }));
+  function closeSearch() {
+    results.hidden = true;
+  }
+  function selectSearch(selection) {
+    query.value = selection.name;
+    closeSearch();
+    activate(selection, null, true);
+  }
+  function showResults() {
+    const term = normalize(query.value);
+    matches = [];
+    if (!term) {
+      closeSearch();
+      return;
+    }
+    const scores = catalog.map(({ selection, terms }) => ({
+      selection,
+      score: Math.min(...terms.map(name => name === term ? 0 : name.startsWith(term) ? 1 : name.includes(term) ? 2 : 3)),
+    }));
+    matches = scores.filter(entry => entry.score < 3)
+      .sort((a, b) => a.score - b.score || a.selection.name.localeCompare(b.selection.name))
+      .slice(0, 6).map(entry => entry.selection);
+    results.replaceChildren();
+    if (!matches.length) {
+      const message = span("No matching neighborhood in the four mapped boroughs.", "p");
+      message.setAttribute("role", "status");
+      results.append(message);
+    }
+    for (const selection of matches) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.append(span(selection.name), span(`${selection.borough} · ${price(selection)}`, "small"));
+      button.addEventListener("click", () => selectSearch(selection));
+      results.append(button);
+    }
+    results.hidden = false;
+  }
+
+  query.addEventListener("input", showResults);
+  query.addEventListener("focus", showResults);
+  search.addEventListener("submit", event => {
+    event.preventDefault();
+    showResults();
+    if (matches[0]) selectSearch(matches[0]);
+  });
+  search.addEventListener("focusout", event => {
+    if (!search.contains(event.relatedTarget)) closeSearch();
+  });
+  search.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !results.hidden) {
+      event.preventDefault();
+      query.focus();
+      closeSearch();
+    }
+    if (event.key === "Enter" && results.contains(event.target)) {
+      const index = [...results.querySelectorAll("button")].indexOf(event.target);
+      if (matches[index]) {
+        event.preventDefault();
+        selectSearch(matches[index]);
+      }
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (results.hidden) showResults();
+    const buttons = [...results.querySelectorAll("button")];
+    if (!buttons.length) return;
+    event.preventDefault();
+    const index = buttons.indexOf(document.activeElement);
+    const next = event.key === "ArrowDown" ? index + 1 : index - 1;
+    if (next < 0) query.focus();
+    else buttons[Math.min(next, buttons.length - 1)].focus();
+  });
+  query.disabled = false;
+  $("#search-button").disabled = false;
   render();
 }
 
-try {
-  const response = await fetch("./data/map.json");
-  if (!response.ok) throw new Error(`Map data: ${response.status}`);
-  buildMap(await response.json());
-} catch (error) {
-  areaName.textContent = "Couldn’t load the map. Try refreshing the page.";
-  console.error(error);
+async function loadMap() {
+  status.textContent = "Loading neighborhood map…";
+  recovery.hidden = true;
+  try {
+    const response = await fetch("./data/map.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`Map data: ${response.status}`);
+    buildMap(await response.json());
+    status.textContent = "Neighborhood map ready.";
+    status.classList.add("sr-only");
+  } catch (error) {
+    status.textContent = "Couldn’t load the neighborhood map. Rents are still available in the ranking and CSV.";
+    recovery.hidden = false;
+    console.error(error);
+  }
 }
+
+retry.addEventListener("click", async () => {
+  await loadMap();
+  if (recovery.hidden) query.focus();
+  else retry.focus();
+});
+loadMap();

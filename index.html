@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f0ebdf">
   <meta name="description" content="Explore median one-bedroom asking rents across 68 New York City neighborhoods, from Zumper's November 2026 snapshot.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="What a 1BR costs right now — NYC rent map">
+  <meta property="og:description" content="Explore median one-bedroom asking rents across 68 New York City neighborhoods, from Zumper’s November 2026 snapshot.">
+  <meta property="og:image" content="https://nyc-rent-map--f2xy9i6p.preview.devinapps.com/assets/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Color-coded map of one-bedroom asking rents in New York City and the $4,769 citywide median.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
@@ -13,77 +21,155 @@
   <title>What a 1BR costs right now — NYC rent map</title>
 </head>
 <body>
+  <a class="skip-link" href="#rank-heading">Skip to neighborhood rents</a>
   <header class="masthead">
     <p class="eyebrow">New York City <span aria-hidden="true">·</span> 68 neighborhoods</p>
     <h1>What a 1BR <em>costs right now</em></h1>
-    <p class="snapshot">Median 1BR asking rent <span aria-hidden="true">·</span> Nov 2026</p>
+    <p class="snapshot">Median 1BR asking rent <span aria-hidden="true">·</span> Zumper snapshot, Nov 21, 2026</p>
   </header>
 
   <main class="layout">
-    <section class="map-section" id="explore" aria-labelledby="map-heading">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">01 / The map</p>
-          <h2 id="map-heading">Explore the city</h2>
-        </div>
-        <button type="button" id="clear-selection" class="text-button" hidden>Clear selection</button>
-      </div>
-      <div id="area-detail" class="area-detail">
-        <div class="area-copy">
-          <p id="area-context" class="snapshot">On the map</p>
-          <p id="area-name">Hover or tap a neighborhood</p>
-        </div>
-        <div class="area-value" id="area-value" hidden>
-          <p id="area-rent"></p>
-          <a id="area-source">Zumper source ↗</a>
-        </div>
-      </div>
+    <form class="neighborhood-search" id="neighborhood-search" role="search">
+      <label for="search-input">Find a neighborhood</label>
+      <input id="search-input" type="search" placeholder="e.g. Park Slope or Chelsea" autocomplete="off" aria-controls="search-results" disabled>
+      <button type="submit" id="search-button" disabled>Find</button>
+      <div id="search-results" class="search-results" hidden></div>
+    </form>
+    <section class="map-section" id="explore" aria-label="Explore the map">
       <div class="map-frame" id="map-frame">
-        <svg id="rent-map" aria-label="NYC neighborhood rent map" role="group"></svg>
-        <noscript>Enable JavaScript to explore the map. The <a href="./data/rents.csv">rent data</a> is also available as a CSV.</noscript>
+        <p id="map-status" role="status">Loading neighborhood map…</p>
+        <div id="map-recovery" hidden>
+          <button class="text-button" type="button" id="retry-map">Retry map</button>
+          <a class="text-button" href="./data/rents.csv" download>Download rent data (CSV)</a>
+        </div>
+        <svg id="rent-map" aria-label="NYC neighborhood rent map" aria-describedby="map-instructions" role="group"></svg>
+        <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden>
+          <span id="tooltip-name"></span>
+          <strong id="tooltip-rent"></strong>
+          <span id="tooltip-source"></span>
+        </div>
+        <div class="map-north" aria-hidden="true">N<span>↑</span></div>
+        <noscript><style>#map-status { display: none; }</style>Enable JavaScript to explore the map. <a class="text-button" href="./data/rents.csv">Download rent data (CSV)</a></noscript>
       </div>
       <div class="map-key" aria-label="Monthly rent legend">
         <p class="snapshot">Monthly rent</p>
         <ul>
           <li class="bucket-0">&lt; $3k</li>
-          <li class="bucket-1">$3–&lt;4k</li>
-          <li class="bucket-2">$4–&lt;4.5k</li>
-          <li class="bucket-3">$4.5–&lt;5k</li>
-          <li class="bucket-4">$5k+</li>
+          <li class="bucket-1">$3–4k</li>
+          <li class="bucket-2">$4–5k</li>
+          <li class="bucket-3">$5–6k</li>
+          <li class="bucket-4">$6k+</li>
           <li class="bucket-missing">Too few</li>
         </ul>
       </div>
+      <p id="map-instructions" class="map-note">Hover or tap a neighborhood. On a keyboard, use arrow keys to move and Enter to select.</p>
       <p class="map-note">Staten Island is outside this map’s coverage. “Too few” means there’s no published median for the area in this snapshot, or fewer than five source listings.</p>
+      <aside id="area-detail" class="area-detail" aria-label="Selected neighborhood" hidden>
+        <div class="area-copy" aria-live="polite">
+          <p id="area-context" class="snapshot"></p>
+          <p id="area-name"></p>
+          <p id="area-rent"></p>
+          <p id="area-explanation" hidden></p>
+        </div>
+        <button type="button" id="clear-selection" class="text-button" aria-label="Clear selection">Clear</button>
+        <div class="area-actions">
+          <a id="area-source">Zumper source ↗</a>
+          <button type="button" id="back-to-list" class="text-button" hidden>Back to list ↑</button>
+        </div>
+      </aside>
     </section>
 
     <section class="rank-section" aria-labelledby="rank-heading">
       <div class="city-card">
         <p class="eyebrow">The citywide median</p>
-        <p class="city-value"><a href="https://www.zumper.com/rent-research/new-york-ny" id="city-rent">—</a><span> / month</span></p>
-        <p class="city-date">Zumper’s NYC snapshot · Nov 21, 2026</p>
+        <p class="city-value"><a href="https://www.zumper.com/rent-research/new-york-ny" id="city-rent">$4,769</a><span> / month</span></p>
+        <p class="city-date">Zumper snapshot, Nov 21, 2026</p>
       </div>
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">02 / The ranking</p>
-          <h2 id="rank-heading">Neighborhood rents</h2>
-        </div>
-      </div>
-      <p class="rank-help">Lowest to highest. Select a neighborhood to find it on the map.</p>
-      <div class="rank-scroll" id="rank-scroll" tabindex="0" role="region" aria-label="Ranked neighborhood rents">
-        <ol id="rank-list"></ol>
-      </div>
+      <h2 id="rank-heading" tabindex="-1">Neighborhood rents</h2>
+      <p class="rank-help">Highest to lowest. Select a neighborhood to find it on the map.</p>
+      <ol id="rank-list">
+        <!-- ranks:start -->
+        <li><button type="button" class="rank-row" data-rent-id="67" data-rent="6750" data-source="https://www.zumper.com/rent-research/new-york-ny/flatiron-district" data-bucket="bucket-4" aria-pressed="false" disabled><span class="rank-number">01</span><span><span class="rank-name">Flatiron District</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-4">$6,750</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="66" data-rent="6500" data-source="https://www.zumper.com/rent-research/new-york-ny/tribeca" data-bucket="bucket-4" aria-pressed="false" disabled><span class="rank-number">02</span><span><span class="rank-name">Tribeca</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-4">$6,500</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="65" data-rent="6350" data-source="https://www.zumper.com/rent-research/new-york-ny/soho" data-bucket="bucket-4" aria-pressed="false" disabled><span class="rank-number">03</span><span><span class="rank-name">SoHo</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-4">$6,350</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="64" data-rent="6200" data-source="https://www.zumper.com/rent-research/new-york-ny/chelsea" data-bucket="bucket-4" aria-pressed="false" disabled><span class="rank-number">04</span><span><span class="rank-name">Chelsea</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-4">$6,200</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="63" data-rent="6000" data-source="https://www.zumper.com/rent-research/new-york-ny/west-village" data-bucket="bucket-4" aria-pressed="false" disabled><span class="rank-number">05</span><span><span class="rank-name">West Village</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-4">$6,000</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="62" data-rent="5900" data-source="https://www.zumper.com/rent-research/new-york-ny/gramercy-park" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">06</span><span><span class="rank-name">Gramercy Park</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,900</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="61" data-rent="5650" data-source="https://www.zumper.com/rent-research/new-york-ny/midtown-east" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">07</span><span><span class="rank-name">Midtown East</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,650</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="60" data-rent="5250" data-source="https://www.zumper.com/rent-research/new-york-ny/east-village" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">08</span><span><span class="rank-name">East Village</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,250</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="58" data-rent="5200" data-source="https://www.zumper.com/rent-research/new-york-ny/murray-hill" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">09</span><span><span class="rank-name">Murray Hill</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,200</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="59" data-rent="5200" data-source="https://www.zumper.com/rent-research/new-york-ny/upper-west-side" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">10</span><span><span class="rank-name">Upper West Side</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,200</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="57" data-rent="5050" data-source="https://www.zumper.com/rent-research/new-york-ny/chinatown" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">11</span><span><span class="rank-name">Chinatown</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,050</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="56" data-rent="5050" data-source="https://www.zumper.com/rent-research/new-york-ny/hamilton-heights" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">12</span><span><span class="rank-name">Hamilton Heights</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,050</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="55" data-rent="5000" data-source="https://www.zumper.com/rent-research/new-york-ny/upper-east-side" data-bucket="bucket-3" aria-pressed="false" disabled><span class="rank-number">13</span><span><span class="rank-name">Upper East Side</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-3">$5,000</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="54" data-rent="4950" data-source="https://www.zumper.com/rent-research/new-york-ny/hell&#x27;s-kitchen" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">14</span><span><span class="rank-name">Hell&#x27;s Kitchen</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-2">$4,950</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="53" data-rent="4850" data-source="https://www.zumper.com/rent-research/new-york-ny/williamsburg" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">15</span><span><span class="rank-name">Williamsburg</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-2">$4,850</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="52" data-rent="4700" data-source="https://www.zumper.com/rent-research/new-york-ny/fort-greene" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">16</span><span><span class="rank-name">Fort Greene</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-2">$4,700</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="51" data-rent="4700" data-source="https://www.zumper.com/rent-research/new-york-ny/lower-east-side" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">17</span><span><span class="rank-name">Lower East Side</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-2">$4,700</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="50" data-rent="4650" data-source="https://www.zumper.com/rent-research/new-york-ny/greenpoint" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">18</span><span><span class="rank-name">Greenpoint</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-2">$4,650</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="49" data-rent="4600" data-source="https://www.zumper.com/rent-research/new-york-ny/morningside-heights" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">19</span><span><span class="rank-name">Morningside Heights</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-2">$4,600</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="48" data-rent="4500" data-source="https://www.zumper.com/rent-research/new-york-ny/financial-district" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">20</span><span><span class="rank-name">Financial District</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-2">$4,500</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="47" data-rent="4450" data-source="https://www.zumper.com/rent-research/new-york-ny/downtown-brooklyn" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">21</span><span><span class="rank-name">Downtown Brooklyn</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-2">$4,450</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="46" data-rent="4300" data-source="https://www.zumper.com/rent-research/new-york-ny/long-island-city" data-bucket="bucket-2" aria-pressed="false" disabled><span class="rank-number">22</span><span><span class="rank-name">Long Island City</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-2">$4,300</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="45" data-rent="3950" data-source="https://www.zumper.com/rent-research/new-york-ny/carroll-gardens" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">23</span><span><span class="rank-name">Carroll Gardens</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,950</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="44" data-rent="3850" data-source="https://www.zumper.com/rent-research/new-york-ny/woodside" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">24</span><span><span class="rank-name">Woodside</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-1">$3,850</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="42" data-rent="3800" data-source="https://www.zumper.com/rent-research/new-york-ny/crown-heights" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">25</span><span><span class="rank-name">Crown Heights</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,800</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="43" data-rent="3800" data-source="https://www.zumper.com/rent-research/new-york-ny/prospect-heights" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">26</span><span><span class="rank-name">Prospect Heights</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,800</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="41" data-rent="3700" data-source="https://www.zumper.com/rent-research/new-york-ny/maspeth" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">27</span><span><span class="rank-name">Maspeth</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-1">$3,700</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="40" data-rent="3450" data-source="https://www.zumper.com/rent-research/new-york-ny/bushwick" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">28</span><span><span class="rank-name">Bushwick</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,450</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="39" data-rent="3400" data-source="https://www.zumper.com/rent-research/new-york-ny/windsor-terrace" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">29</span><span><span class="rank-name">Windsor Terrace</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,400</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="38" data-rent="3300" data-source="https://www.zumper.com/rent-research/new-york-ny/astoria" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">30</span><span><span class="rank-name">Astoria</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-1">$3,300</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="37" data-rent="3150" data-source="https://www.zumper.com/rent-research/new-york-ny/bedford-stuyvesant" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">31</span><span><span class="rank-name">Bed-Stuy</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,150</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="36" data-rent="3150" data-source="https://www.zumper.com/rent-research/new-york-ny/ridgewood" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">32</span><span><span class="rank-name">Ridgewood</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-1">$3,150</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="34" data-rent="3000" data-source="https://www.zumper.com/rent-research/new-york-ny/flatbush" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">33</span><span><span class="rank-name">Flatbush</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,000</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="35" data-rent="3000" data-source="https://www.zumper.com/rent-research/new-york-ny/prospect-lefferts-gardens" data-bucket="bucket-1" aria-pressed="false" disabled><span class="rank-number">34</span><span><span class="rank-name">Prospect Lefferts Gardens</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-1">$3,000</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="32" data-rent="2950" data-source="https://www.zumper.com/rent-research/new-york-ny/coney-island" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">35</span><span><span class="rank-name">Coney Island</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,950</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="33" data-rent="2950" data-source="https://www.zumper.com/rent-research/new-york-ny/mott-haven" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">36</span><span><span class="rank-name">Mott Haven</span><span class="rank-borough">Bronx</span></span><span class="rank-rent bucket-0">$2,950</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="31" data-rent="2900" data-source="https://www.zumper.com/rent-research/new-york-ny/central-harlem" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">37</span><span><span class="rank-name">Central Harlem</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-0">$2,900</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="30" data-rent="2900" data-source="https://www.zumper.com/rent-research/new-york-ny/sheepshead-bay" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">38</span><span><span class="rank-name">Sheepshead Bay</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,900</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="29" data-rent="2850" data-source="https://www.zumper.com/rent-research/new-york-ny/hunts-point" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">39</span><span><span class="rank-name">Hunts Point</span><span class="rank-borough">Bronx</span></span><span class="rank-rent bucket-0">$2,850</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="27" data-rent="2800" data-source="https://www.zumper.com/rent-research/new-york-ny/bayside" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">40</span><span><span class="rank-name">Bayside</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,800</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="28" data-rent="2800" data-source="https://www.zumper.com/rent-research/new-york-ny/washington-heights" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">41</span><span><span class="rank-name">Washington Heights</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-0">$2,800</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="23" data-rent="2750" data-source="https://www.zumper.com/rent-research/new-york-ny/corona" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">42</span><span><span class="rank-name">Corona</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,750</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="26" data-rent="2750" data-source="https://www.zumper.com/rent-research/new-york-ny/cypress-hills" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">43</span><span><span class="rank-name">Cypress Hills</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,750</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="24" data-rent="2750" data-source="https://www.zumper.com/rent-research/new-york-ny/glendale" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">44</span><span><span class="rank-name">Glendale</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,750</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="25" data-rent="2750" data-source="https://www.zumper.com/rent-research/new-york-ny/jamaica" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">45</span><span><span class="rank-name">Jamaica</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,750</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="22" data-rent="2700" data-source="https://www.zumper.com/rent-research/new-york-ny/kensington" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">46</span><span><span class="rank-name">Kensington</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,700</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="21" data-rent="2650" data-source="https://www.zumper.com/rent-research/new-york-ny/middle-village" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">47</span><span><span class="rank-name">Middle Village</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,650</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="16" data-rent="2600" data-source="https://www.zumper.com/rent-research/new-york-ny/bedford-park" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">48</span><span><span class="rank-name">Bedford Park</span><span class="rank-borough">Bronx</span></span><span class="rank-rent bucket-0">$2,600</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="17" data-rent="2600" data-source="https://www.zumper.com/rent-research/new-york-ny/canarsie" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">49</span><span><span class="rank-name">Canarsie</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,600</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="18" data-rent="2600" data-source="https://www.zumper.com/rent-research/new-york-ny/east-flatbush" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">50</span><span><span class="rank-name">East Flatbush</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,600</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="19" data-rent="2600" data-source="https://www.zumper.com/rent-research/new-york-ny/east-new-york" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">51</span><span><span class="rank-name">East New York</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,600</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="20" data-rent="2600" data-source="https://www.zumper.com/rent-research/new-york-ny/soundview" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">52</span><span><span class="rank-name">Soundview</span><span class="rank-borough">Bronx</span></span><span class="rank-rent bucket-0">$2,600</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="15" data-rent="2550" data-source="https://www.zumper.com/rent-research/new-york-ny/bay-ridge" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">53</span><span><span class="rank-name">Bay Ridge</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,550</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="14" data-rent="2550" data-source="https://www.zumper.com/rent-research/new-york-ny/brownsville" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">54</span><span><span class="rank-name">Brownsville</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,550</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="13" data-rent="2550" data-source="https://www.zumper.com/rent-research/new-york-ny/dyker-heights" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">55</span><span><span class="rank-name">Dyker Heights</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,550</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="10" data-rent="2500" data-source="https://www.zumper.com/rent-research/new-york-ny/forest-hills" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">56</span><span><span class="rank-name">Forest Hills</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,500</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="9" data-rent="2500" data-source="https://www.zumper.com/rent-research/new-york-ny/inwood" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">57</span><span><span class="rank-name">Inwood</span><span class="rank-borough">Manhattan</span></span><span class="rank-rent bucket-0">$2,500</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="11" data-rent="2500" data-source="https://www.zumper.com/rent-research/new-york-ny/kew-gardens" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">58</span><span><span class="rank-name">Kew Gardens</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,500</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="12" data-rent="2500" data-source="https://www.zumper.com/rent-research/new-york-ny/parkchester" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">59</span><span><span class="rank-name">Parkchester</span><span class="rank-borough">Bronx</span></span><span class="rank-rent bucket-0">$2,500</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="6" data-rent="2450" data-source="https://www.zumper.com/rent-research/new-york-ny/college-point" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">60</span><span><span class="rank-name">College Point</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,450</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="7" data-rent="2450" data-source="https://www.zumper.com/rent-research/new-york-ny/morris-park" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">61</span><span><span class="rank-name">Morris Park</span><span class="rank-borough">Bronx</span></span><span class="rank-rent bucket-0">$2,450</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="8" data-rent="2450" data-source="https://www.zumper.com/rent-research/new-york-ny/whitestone" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">62</span><span><span class="rank-name">Whitestone</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,450</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="5" data-rent="2400" data-source="https://www.zumper.com/rent-research/new-york-ny/flushing" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">63</span><span><span class="rank-name">Flushing</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,400</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="4" data-rent="2350" data-source="https://www.zumper.com/rent-research/new-york-ny/east-elmhurst" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">64</span><span><span class="rank-name">East Elmhurst</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,350</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="0" data-rent="2300" data-source="https://www.zumper.com/rent-research/new-york-ny/borough-park" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">65</span><span><span class="rank-name">Borough Park</span><span class="rank-borough">Brooklyn</span></span><span class="rank-rent bucket-0">$2,300</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="1" data-rent="2300" data-source="https://www.zumper.com/rent-research/new-york-ny/howard-beach" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">66</span><span><span class="rank-name">Howard Beach</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,300</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="2" data-rent="2300" data-source="https://www.zumper.com/rent-research/new-york-ny/jackson-heights" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">67</span><span><span class="rank-name">Jackson Heights</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,300</span></button></li>
+        <li><button type="button" class="rank-row" data-rent-id="3" data-rent="2300" data-source="https://www.zumper.com/rent-research/new-york-ny/queens-village" data-bucket="bucket-0" aria-pressed="false" disabled><span class="rank-number">68</span><span><span class="rank-name">Queens Village</span><span class="rank-borough">Queens</span></span><span class="rank-rent bucket-0">$2,300</span></button></li>
+        <!-- ranks:end -->
+      </ol>
     </section>
 
     <footer class="sources" id="sources">
-      <p class="eyebrow">03 / The sources</p>
       <h2>About the numbers</h2>
-      <p><a href="https://www.zumper.com/rent-research/new-york-ny">Zumper Rent Research</a> covers roughly 30 days of asking rents, not signed leases. Neighborhood medians are rounded to the nearest $50; the citywide figure is Zumper’s unrounded median, not an average of the neighborhoods. This is a dated snapshot, not a live feed.</p>
-      <p>Boundaries are <a href="https://data.cityofnewyork.us/d/9nt8-h7nd">NYC Planning’s 2020 Neighborhood Tabulation Areas</a>. They approximate Zumper’s neighborhood boundaries; some combine more than one area.</p>
-      <div class="footer-links">
+      <p>The November 21, 2026 Zumper Rent Research snapshot covers roughly 30 days of one-bedroom asking rents across property types. It isn’t a record of signed leases or a live feed. Neighborhood medians are rounded to the nearest $50; the unrounded citywide median comes from 3,415 listings, not an average of the neighborhoods.</p>
+      <p>The NYC Planning 2020 Neighborhood Tabulation Areas are statistical boundaries that approximate Zumper’s listing areas. Some neighborhood shapes combine more than one NTA. For example, the Tribeca shape includes Civic Center, but the median is for Zumper’s Tribeca listings.</p>
+      <nav class="footer-links" aria-label="Data sources">
         <a href="./data/rents.csv" download>Download the rent data (CSV) ↓</a>
-        <a href="./data/sources.md">Source notes</a>
-        <a class="request-link" href="https://app.devin.ai/sessions/5fce2c8155d14d4693ea9aed2b4ec680">Request changes</a>
-      </div>
+        <a href="https://www.zumper.com/rent-research/new-york-ny">Zumper Rent Research ↗</a>
+        <a href="https://data.cityofnewyork.us/d/9nt8-h7nd">NYC Planning boundary data ↗</a>
+      </nav>
     </footer>
   </main>
 </body>
