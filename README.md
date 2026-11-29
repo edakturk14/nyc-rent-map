@@ -2,7 +2,9 @@
 
 A static, interactive map of Zumper’s November 21, 2026 one-bedroom asking-rent snapshot. Search by name, zoom into the map, set a monthly budget, or pin up to three neighborhoods for comparison.
 
-[Open the NYC rent map](https://edakturk14.github.io/nyc-rent-map/).
+[Open the NYC rent map](https://edakturk14.github.io/nyc-rent-map/) · [Watch the 20-second demo](https://edakturk14.github.io/nyc-rent-map/assets/demo.mp4)
+
+<a href="https://edakturk14.github.io/nyc-rent-map/assets/demo.mp4"><img src="assets/demo-poster.png" alt="Watch the NYC rent map demo" width="300"></a>
 
 ```sh
 python3 -m http.server 8080
