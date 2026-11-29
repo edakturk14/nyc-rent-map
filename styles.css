@@ -213,6 +213,7 @@ h2 {
   font: 650 1rem/1.15 var(--serif);
   font-variant-numeric: lining-nums tabular-nums;
 }
+#area-rent.no-rent, #tooltip-rent.no-rent { color: var(--secondary); font: 500 .85rem/1.35 Inter, sans-serif; }
 .area-actions { grid-column: 1 / -1; display: flex; gap: .3rem 1rem; flex-wrap: wrap; }
 .area-note { margin-top: .25rem; font-size: .78rem; line-height: 1.35; color: var(--secondary); }
 #source-note { grid-column: 1 / -1; margin: 0 0 .65rem; }
@@ -263,7 +264,7 @@ h2 {
 }
 #rent-map:focus { outline: none; }
 .is-zoomed #rent-map { touch-action: none; cursor: grab; }
-.is-dragging #rent-map, .is-dragging .map-area, .is-dragging .map-label rect { cursor: grabbing; }
+.is-dragging #rent-map, .is-dragging .map-land, .is-dragging .map-area, .is-dragging .map-label rect { cursor: grabbing; }
 .map-frame noscript { display: block; padding: 1rem; }
 .map-controls {
   grid-area: controls;
@@ -289,7 +290,7 @@ h2 {
 .bucket-2 { --bucket: var(--mid); }
 .bucket-3 { --bucket: var(--mid-high); }
 .bucket-4 { --bucket: var(--high); }
-.map-land { fill: var(--land); fill-rule: evenodd; pointer-events: none; }
+.map-land { fill: var(--land); fill-rule: evenodd; cursor: pointer; }
 .map-area { cursor: pointer; }
 .map-area path {
   fill: var(--bucket);

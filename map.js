@@ -65,6 +65,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   const labelLayer = svg("g", { class: "map-labels", "aria-hidden": "true" });
   const rows = [...document.querySelectorAll(".rank-row")];
   const mapped = [];
+  const unpriced = [];
   const keys = new Map();
   const compare = [];
   const labelNodes = [];
@@ -91,7 +92,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   function price(selection) {
-    return dollars.format(selection.rent);
+    return selection.rent === null ? "No rent data" : dollars.format(selection.rent);
   }
 
   function render() {
@@ -106,16 +107,21 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     details.hidden = !card;
     back.hidden = card !== pinned || !returnRow;
     if (card) {
+      const hasRent = card.rent !== null;
       $("#area-context").textContent = card.borough;
       $("#area-name").textContent = card.name;
-      $("#area-rent").textContent = `${price(card)} / month`;
-      $("#area-sample").textContent = `${card.listings.toLocaleString("en-US")} listings · approximate boundary`;
-      source.href = card.url;
+      $("#area-rent").textContent = hasRent ? `${price(card)} / month` : price(card);
+      $("#area-rent").classList.toggle("no-rent", !hasRent);
+      $("#area-sample").hidden = !hasRent;
+      if (hasRent) $("#area-sample").textContent = `${card.listings.toLocaleString("en-US")} listings · approximate boundary`;
+      source.hidden = $("#source-note").hidden = !hasRent;
+      if (hasRent) source.href = card.url;
+      else source.removeAttribute("href");
       const inCompare = compare.includes(card);
-      compareToggle.hidden = !pinned;
+      compareToggle.hidden = !hasRent || !pinned;
       compareToggle.disabled = !inCompare && compare.length >= 3;
       compareToggle.textContent = inCompare ? "Remove from compare" : compareToggle.disabled ? "Compare full (3)" : "Add to compare";
-      showComparison.hidden = compare.length === 0;
+      showComparison.hidden = !hasRent || compare.length === 0;
       showComparison.textContent = `View compare (${compare.length})`;
     }
   }
@@ -160,7 +166,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   compareToggle.addEventListener("click", () => {
-    if (!pinned) return;
+    if (!pinned || pinned.rent === null) return;
     const index = compare.indexOf(pinned);
     if (index >= 0) compare.splice(index, 1);
     else if (compare.length < 3) compare.push(pinned);
@@ -187,15 +193,15 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   });
 
   function setPinned(selection, row = null) {
-    if (pinned) {
+    if (pinned?.row) {
       pinned.shape.setAttribute("aria-pressed", "false");
-      pinned.row?.setAttribute("aria-pressed", "false");
+      pinned.row.setAttribute("aria-pressed", "false");
     }
     pinned = selection;
     returnRow = row;
-    if (pinned) {
+    if (pinned?.row) {
       pinned.shape.setAttribute("aria-pressed", "true");
-      pinned.row?.setAttribute("aria-pressed", "true");
+      pinned.row.setAttribute("aria-pressed", "true");
     }
     render();
   }
@@ -221,23 +227,30 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     const previous = pinned;
     hover = null;
     tooltip.hidden = true;
+    if (!keyboardMode || selection.rent === null) keyboardFocus = null;
     if (previous === selection) {
       keyboardFocus = null;
       setPinned(null);
+      if (reveal && selection.rent === null) query.focus();
       return;
     }
-    if (!keyboardMode) keyboardFocus = null;
     setPinned(selection, row);
     if (reveal) {
-      updateTabStop(selection);
-      selection.shape.focus({ preventScroll: true });
+      if (selection.rent === null) clear.focus({ preventScroll: true });
+      else {
+        updateTabStop(selection);
+        selection.shape.focus({ preventScroll: true });
+      }
       makeVisible(selection, true);
     }
   }
 
   function clearSelection() {
     const restore = details.contains(document.activeElement) ? pinned ?? keyboardFocus : null;
-    if (restore) {
+    if (restore?.rent === null) {
+      query.focus();
+      closeSearch();
+    } else if (restore) {
       updateTabStop(restore);
       restore.shape.focus({ preventScroll: true });
     }
@@ -245,7 +258,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     hover = null;
     tooltip.hidden = true;
     setPinned(null);
-    if (restore) makeVisible(restore);
+    if (restore && restore.rent !== null) makeVisible(restore);
   }
 
   function moveTooltip(selection, event) {
@@ -255,6 +268,8 @@ function buildMap({ areas, boroughs, width, height, labels }) {
     }
     $("#tooltip-name").textContent = selection.name;
     $("#tooltip-rent").textContent = price(selection);
+    $("#tooltip-rent").classList.toggle("no-rent", selection.rent === null);
+    $("#tooltip-source").hidden = selection.rent === null;
     tooltip.hidden = false;
     const bounds = frame.getBoundingClientRect();
     const maxLeft = bounds.width - tooltip.offsetWidth - 8;
@@ -269,6 +284,12 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   for (const area of areas) {
     const path = svg("path", { d: area.path });
     if (area.rentId === null) {
+      const selection = {
+        name: area.name, borough: area.borough, rent: null, paths: [area.path], shape: path,
+      };
+      path.setAttribute("data-area-name", area.name);
+      unpriced.push(selection);
+      keys.set(path, selection);
       land.append(path);
       continue;
     }
@@ -319,7 +340,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   });
 
   function getSelection(target) {
-    return target instanceof Element ? keys.get(target.closest(".map-area, .map-label")) ?? null : null;
+    return target instanceof Element ? keys.get(target.closest(".map-area, .map-label, .map-land path")) ?? null : null;
   }
 
   map.addEventListener("pointermove", event => {
@@ -345,7 +366,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   document.addEventListener("keydown", () => { keyboardMode = true; }, true);
   map.addEventListener("focusin", event => {
     const selection = getSelection(event.target);
-    if (!selection) return;
+    if (!selection || selection.rent === null) return;
     updateTabStop(selection);
     if (keyboardMode || event.target.matches(":focus-visible")) {
       keyboardFocus = selection;
@@ -363,7 +384,7 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
   map.addEventListener("keydown", event => {
     const selection = getSelection(event.target);
-    if (!selection) return;
+    if (!selection || selection.rent === null) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       activate(selection);
@@ -415,9 +436,9 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   }
 
   const abbreviations = { williamsburg: ["wburg"], bedstuy: ["bedfordstuyvesant"] };
-  const catalog = mapped.map(selection => ({
+  const catalog = [...mapped, ...unpriced].map(selection => ({
     selection,
-    terms: [...new Set([selection.name, ...selection.aliases])].map(normalize)
+    terms: [...new Set([selection.name, ...(selection.aliases ?? [])])].map(normalize)
       .concat(abbreviations[normalize(selection.name)] ?? []),
   }));
   function closeSearch() {
