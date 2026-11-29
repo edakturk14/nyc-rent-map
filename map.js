@@ -1,3 +1,5 @@
+import { addMapNavigation } from "./map-navigation.js";
+
 const $ = selector => document.querySelector(selector);
 const map = $("#rent-map");
 const frame = $("#map-frame");
@@ -13,6 +15,9 @@ const results = $("#search-results");
 const status = $("#map-status");
 const recovery = $("#map-recovery");
 const retry = $("#retry-map");
+const compareToggle = $("#compare-toggle");
+const showComparison = $("#show-comparison");
+const budget = $("#budget");
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -38,21 +43,26 @@ function normalize(text) {
 
 function buildMap({ areas, width, height, labels }) {
   map.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  map.style.aspectRatio = `${width} / ${height}`;
   const defs = svg("defs");
   const pattern = svg("pattern", { id: "missing-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(32)" });
   pattern.append(
     svg("rect", { width: 8, height: 8, fill: "var(--missing)" }),
-    svg("path", { d: "M0,0V8", stroke: "var(--hatch)", "stroke-width": 1.5 }),
+    svg("path", { d: "M0,0V8", stroke: "var(--hatch)", "stroke-width": .75 }),
   );
   defs.append(pattern);
   const areaLayer = svg("g");
   const outline = svg("g", { class: "highlight", "aria-hidden": "true" });
+  const compareOutlines = svg("g", { class: "compare-outlines", "aria-hidden": "true" });
   const lineLayer = svg("g", { class: "leader-lines", "aria-hidden": "true" });
   const labelLayer = svg("g", { class: "map-labels", "aria-hidden": "true" });
   const rows = [...document.querySelectorAll(".rank-row")];
   const mapped = [];
   const keys = new Map();
   const selections = new Set();
+  const compare = [];
+  const labelNodes = [];
+  let navigation;
   let pinned = null;
   let keyboardFocus = null;
   let hover = null;
@@ -66,6 +76,7 @@ function buildMap({ areas, width, height, labels }) {
       name: row.querySelector(".rank-name").textContent,
       borough: row.querySelector(".rank-borough").textContent,
       rent: Number(row.dataset.rent),
+      listings: Number(row.dataset.listings),
       url: row.dataset.source,
       bucket: row.dataset.bucket,
       paths: [],
@@ -78,8 +89,8 @@ function buildMap({ areas, width, height, labels }) {
   }
 
   function render() {
-    const card = keyboardFocus ?? pinned;
-    const active = keyboardFocus ?? hover ?? pinned;
+    const card = pinned ?? keyboardFocus;
+    const active = pinned ?? keyboardFocus ?? hover;
     outline.replaceChildren();
     if (active) {
       for (const className of ["halo", "outline"]) {
@@ -93,6 +104,10 @@ function buildMap({ areas, width, height, labels }) {
       $("#area-name").textContent = card.name;
       $("#area-rent").textContent = card.rent == null ? price(card) : `${price(card)} / month`;
       source.hidden = !card.url;
+      $("#source-note").hidden = !card.url;
+      const sample = $("#area-sample");
+      sample.hidden = card.rent == null;
+      sample.textContent = card.rent == null ? "" : `${card.listings.toLocaleString("en-US")} listings · approximate boundary`;
       if (card.url) source.href = card.url;
       else source.removeAttribute("href");
       explanation.hidden = card.rent != null;
@@ -101,8 +116,80 @@ function buildMap({ areas, width, height, labels }) {
           ? "This is a nonresidential or park area, not included in the rent snapshot."
           : "“Too few” means no published median in this snapshot or fewer than five source listings.";
       }
+      const inCompare = compare.includes(card);
+      compareToggle.hidden = !pinned || card.rent == null;
+      compareToggle.disabled = !inCompare && compare.length >= 3;
+      compareToggle.textContent = inCompare ? "Remove from compare" : compareToggle.disabled ? "Compare full (3)" : "Add to compare";
+      showComparison.hidden = compare.length === 0;
+      showComparison.textContent = `View compare (${compare.length})`;
     }
   }
+
+  new ResizeObserver(() => {
+    if (!details.hidden) document.documentElement.style.setProperty("--sheet-space", `${details.offsetHeight + 26}px`);
+  }).observe(details);
+
+  function renderComparison() {
+    const list = $("#compare-list");
+    compareOutlines.replaceChildren();
+    list.replaceChildren();
+    $("#comparison").hidden = compare.length === 0;
+    const lowest = Math.min(...compare.map(selection => selection.rent));
+    for (const [i, selection] of compare.entries()) {
+      const marker = `compare-${i}`;
+      for (const d of selection.paths) compareOutlines.append(svg("path", { d, class: marker }));
+      const item = document.createElement("li");
+      item.className = marker;
+      const amount = span(`${selection.name} · ${price(selection)}`, "strong");
+      const gap = selection.rent - lowest;
+      const note = span(compare.length > 1
+        ? `${selection.borough} · ${gap === 0 ? "lowest in comparison" : `+${dollars.format(gap)} vs. lowest`}`
+        : selection.borough, "small");
+      const text = span("");
+      text.append(amount, note);
+      const remove = document.createElement("button");
+      remove.className = "text-button";
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${selection.name} from comparison`);
+      remove.addEventListener("click", () => {
+        compare.splice(compare.indexOf(selection), 1);
+        renderComparison();
+        if (compare.length) $("#compare-heading").focus({ preventScroll: true });
+        else $("#rank-heading").focus({ preventScroll: true });
+      });
+      item.append(text, remove);
+      list.append(item);
+    }
+    render();
+  }
+
+  compareToggle.addEventListener("click", () => {
+    if (!pinned || pinned.rent == null) return;
+    const index = compare.indexOf(pinned);
+    if (index >= 0) compare.splice(index, 1);
+    else if (compare.length < 3) compare.push(pinned);
+    renderComparison();
+  });
+  showComparison.addEventListener("click", () => {
+    $("#compare-heading").focus({ preventScroll: true });
+    $("#comparison").scrollIntoView({ block: "start" });
+  });
+
+  budget.addEventListener("input", () => {
+    const limit = budget.value === "" || !Number.isFinite(budget.valueAsNumber) ? null : Math.max(0, budget.valueAsNumber);
+    let within = 0;
+    for (const selection of mapped) {
+      const over = limit !== null && selection.rent > limit;
+      if (!over) within += 1;
+      selection.shape.classList.toggle("over-budget", over);
+      selection.label.classList.toggle("over-budget", over);
+      selection.leader?.classList.toggle("over-budget", over);
+    }
+    $("#budget-result").textContent = limit === null
+      ? `All ${mapped.length} neighborhoods with published rents`
+      : `${within} of ${mapped.length} at or under ${dollars.format(limit)}`;
+  });
 
   function setPinned(selection, row = null) {
     if (pinned) {
@@ -125,6 +212,7 @@ function buildMap({ areas, width, height, labels }) {
   }
 
   function makeVisible(selection, always = false) {
+    navigation?.reveal(selection.shape);
     const box = selection.shape.getBoundingClientRect();
     const bottom = details.hidden ? innerHeight : details.getBoundingClientRect().top;
     const center = (box.top + box.bottom) / 2;
@@ -166,7 +254,7 @@ function buildMap({ areas, width, height, labels }) {
   }
 
   function moveTooltip(selection, event) {
-    if (!selection || keyboardFocus) {
+    if (!selection || (keyboardFocus && !pinned)) {
       tooltip.hidden = true;
       return;
     }
@@ -206,21 +294,32 @@ function buildMap({ areas, width, height, labels }) {
   }
   updateTabStop(mapped[Number(rows[0].dataset.rentId)]);
 
-  for (const [i, [x, y, anchorX, anchorY]] of labels.entries()) {
+  for (const [i, [x, y, anchorX, anchorY, overview]] of labels.entries()) {
     const selection = mapped[i];
-    if (Math.hypot(x - anchorX, y - anchorY) >= 12) {
-      lineLayer.append(svg("line", { x1: anchorX, y1: anchorY, x2: x, y2: y }));
+    const distance = Math.hypot(x - anchorX, y - anchorY);
+    if (overview && distance >= 8) {
+      const line = svg("line", { x1: anchorX, y1: anchorY, x2: x, y2: y });
+      selection.leader = line;
+      lineLayer.append(line);
     }
-    const label = svg("g", { class: "map-label" });
-    const text = svg("text", { x, y });
+    const label = svg("g", { class: overview ? "map-label" : "map-label zoom-only", "data-rent-id": i });
+    const text = svg("text", { x: 0, y: 0 });
     text.textContent = `$${(Math.floor((selection.rent + 50) / 100) / 10).toFixed(1)}k`;
     label.append(text);
-    const target = svg("rect", { x: x - 30, y: y - 13, width: 60, height: 26 });
+    const target = svg("rect", { x: -29, y: -13, width: 58, height: 26 });
     label.append(target);
     labelLayer.append(label);
     keys.set(label, selection);
+    selection.label = label;
+    labelNodes.push({ label, x, y });
   }
-  map.append(defs, areaLayer, lineLayer, outline, labelLayer);
+  map.append(defs, areaLayer, lineLayer, compareOutlines, outline, labelLayer);
+  navigation = addMapNavigation(map, frame, width, height, scale => {
+    for (const { label, x, y } of labelNodes) label.setAttribute("transform", `translate(${x} ${y}) scale(${1 / scale})`);
+    hover = null;
+    tooltip.hidden = true;
+    render();
+  });
 
   function getSelection(target) {
     return target instanceof Element ? keys.get(target.closest(".map-area, .map-label")) ?? null : null;
@@ -243,7 +342,7 @@ function buildMap({ areas, width, height, labels }) {
   }
 
   map.addEventListener("pointermove", event => {
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch" || navigation.dragging()) return;
     const next = getSelection(event.target);
     if (next !== hover) {
       hover = next;
@@ -257,6 +356,7 @@ function buildMap({ areas, width, height, labels }) {
     render();
   });
   map.addEventListener("click", event => {
+    if (navigation.suppressClick()) return;
     const selection = hitTest(event);
     if (selection) activate(selection);
   });
@@ -413,6 +513,7 @@ function buildMap({ areas, width, height, labels }) {
   });
   query.disabled = false;
   $("#search-button").disabled = false;
+  budget.disabled = false;
   render();
 }
 

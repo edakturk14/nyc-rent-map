@@ -1,6 +1,6 @@
 # NYC 1BR rent map
 
-A static, interactive map of Zumper’s November 21, 2026 one-bedroom asking-rent snapshot. Hover or tap a neighborhood to see its median and source, search by name (including areas without a published median), or select a ranked row to locate its area on the map.
+A static, interactive map of Zumper’s November 21, 2026 one-bedroom asking-rent snapshot. Search by name, zoom into the map, set a monthly budget, or pin up to three neighborhoods for comparison.
 
 ```sh
 python3 -m http.server 8080
@@ -23,4 +23,4 @@ With the server running, use Node.js 24 and Chrome to run the browser checks:
 node --test tests/browser.mjs
 ```
 
-Set `SCREENSHOT_DIR` to an existing directory for desktop and mobile screenshots, or `SHARE_IMAGE_FILE=assets/share.png` to regenerate the social card from the rendered map. Set `CHROME` if your Chrome executable isn’t on the path as `google-chrome`.
+Set `SITE_URL` to use a different preview port, `SCREENSHOT_DIR` to save desktop and mobile screenshots, or `SHARE_IMAGE_FILE=assets/share.png` to regenerate the social card. Set `CHROME` if your Chrome executable isn’t on the path as `google-chrome`.

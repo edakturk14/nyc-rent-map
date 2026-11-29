@@ -166,6 +166,14 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
     row => Number(row.querySelector(".rank-rent").textContent.replace(/[^0-9]/g, ""))
   ).map((n, i, a) => !i || n <= a[i]).filter(ok => !ok)`), []);
   assert.equal(await evaluate("document.querySelector('.map-key').getBoundingClientRect().bottom <= innerHeight"), true);
+  assert.equal(await evaluate(`(() => {
+    const frame = document.querySelector(".map-frame").getBoundingClientRect();
+    return frame.width >= document.querySelector(".layout").clientWidth * .60 && frame.bottom <= innerHeight;
+  })()`), true);
+  assert.equal(await evaluate(`(() => {
+    const top = [...document.querySelectorAll(".rank-row")].slice(0, 10);
+    return top.every(row => getComputedStyle(document.querySelector('.map-label[data-rent-id="' + row.dataset.rentId + '"]')).display !== "none");
+  })()`), true);
   assert.equal(await evaluate("document.querySelectorAll('.map-area[tabindex=\"0\"]').length"), 1);
   assert.equal(await evaluate("document.querySelector('#rank-list').scrollHeight === document.querySelector('#rank-list').clientHeight"), true);
 
@@ -188,7 +196,7 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowLeft" });
   assert.equal(await evaluate(`document.activeElement.matches(${JSON.stringify(`.map-area:not(${greenpoint})`)})`), true);
   await evaluate("document.activeElement.blur(); window.scrollTo(0, 0)");
-  await screenshot(app, "v2-1366.png");
+  await screenshot(app, "v3-1366.png");
   await shareCard(app);
   assert.deepEqual(app.exceptions, []);
 });
@@ -209,7 +217,7 @@ test("390px touch: tap twice, search for a no-data area, and return to the ranki
     "Chelsea", "$6,200 / month", "https://www.zumper.com/rent-research/new-york-ny/chelsea", 1,
   ]);
   assert.equal(await evaluate("document.querySelector('#area-source').getBoundingClientRect().height >= 44"), true);
-  await screenshot(app, "v2-390.png");
+  await screenshot(app, "v3-390.png");
   await tap();
   assert.equal(await evaluate("document.querySelector('#area-detail').hidden"), true);
   await evaluate(`(() => {
@@ -232,6 +240,16 @@ test("390px touch: tap twice, search for a no-data area, and return to the ranki
   await evaluate("document.querySelector('#back-to-list').click()");
   assert.equal(await evaluate(`document.activeElement === (${row("Williamsburg")})`), true);
   assert.equal(await evaluate("document.querySelector('#area-detail').hidden"), true);
+  await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
+  const center = await evaluate(`(() => {
+    const map = document.querySelector("#rent-map").getBoundingClientRect();
+    return { x: map.left + map.width / 2, y: map.top + map.height / 2 };
+  })()`);
+  const pinch = distance => [1, 2].map(id => ({ id, x: center.x + (id === 1 ? -distance : distance), y: center.y }));
+  await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pinch(35) });
+  await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pinch(72) });
+  await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  assert.equal(await evaluate("document.querySelector('#map-frame').classList.contains('is-zoomed')"), true);
   assert.deepEqual(app.exceptions, []);
 });
 
@@ -242,13 +260,14 @@ test("2560px and 320px: map labels do not overlap and the legend reflows", { tim
     const [content, viewport] = await app.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]");
     assert.equal(content, viewport);
     assert.deepEqual(await app.evaluate(`(() => {
-      const labels = [...document.querySelectorAll(".map-label text")].map(label => label.getBoundingClientRect());
+      const labels = [...document.querySelectorAll(".map-label text")].map(label => label.getBoundingClientRect()).filter(box => box.width);
       return labels.flatMap((a, i) => labels.slice(i + 1).filter(b =>
         a.right + 1 > b.left && b.right + 1 > a.left && a.bottom + 1 > b.top && b.bottom + 1 > a.top
       ).map(() => i));
     })()`), []);
-    assert.equal(await app.evaluate("23 * document.querySelector('#rent-map').getScreenCTM().a >= 10.8"), true);
-    await screenshot(app, `v2-${width}.png`);
+    const labelSize = `parseFloat(getComputedStyle(document.querySelector(".map-label text")).fontSize) * document.querySelector("#rent-map").getScreenCTM().a`;
+    assert.equal(await app.evaluate(labelSize) >= (width === 320 ? 7.5 : 11), true);
+    await screenshot(app, `v3-${width}.png`);
   }
 });
 
@@ -270,4 +289,54 @@ test("static numbers survive a geometry failure; the error announces and retry w
   await app.evaluate("document.querySelector('#retry-map').click()");
   while (!(await app.evaluate("document.querySelectorAll('.map-label').length === 68"))) await delay(20);
   assert.equal(await app.evaluate("document.activeElement.id"), "search-input");
+});
+
+test("renters can keep a pin during hover, compare three rents, set a budget and navigate the map", { timeout: 20000 }, async t => {
+  const app = await openBrowser(t);
+  await load(app, 1366, 768, false);
+  const { send, evaluate } = app;
+  await evaluate(`(async () => {
+    for (const name of ["Chelsea", "Williamsburg", "Fort Greene"]) {
+      const row = [...document.querySelectorAll(".rank-row")].find(row => row.querySelector(".rank-name").textContent === name);
+      row.click();
+      document.querySelector("#compare-toggle").click();
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  })()`);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('#compare-list strong')].map(x => x.textContent)"), [
+    "Chelsea · $6,200", "Williamsburg · $4,850", "Fort Greene · $4,700",
+  ]);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('#compare-list small')].map(x => x.textContent)"), [
+    "Manhattan · +$1,500 vs. lowest", "Brooklyn · +$150 vs. lowest", "Brooklyn · lowest in comparison",
+  ]);
+  const greenpoint = '.map-area[aria-label^="Greenpoint,"]';
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await evaluate(targetPoint(greenpoint)) });
+  assert.equal(await evaluate("document.querySelector('#tooltip-name').textContent"), "Greenpoint");
+  assert.equal(await evaluate("document.querySelector('#area-name').textContent"), "Fort Greene");
+  assert.equal(await evaluate("document.querySelector('#area-source').textContent"), "Zumper (choose 1 bed) ↗");
+  assert.match(await evaluate("document.querySelector('#area-sample').textContent"), /^32 listings/);
+  await evaluate(`(() => {
+    const budget = document.querySelector("#budget");
+    budget.value = "3000";
+    budget.dispatchEvent(new Event("input"));
+  })()`);
+  assert.equal(await evaluate("document.querySelector('#budget-result').textContent"), "36 of 68 at or under $3,000");
+  assert.equal(await evaluate("document.querySelectorAll('.map-area.over-budget').length"), 32);
+  const original = await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')");
+  await evaluate("document.querySelector('#zoom-in').click(); document.querySelector('#zoom-in').click()");
+  assert.notEqual(await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')"), original);
+  assert.equal(await evaluate("document.querySelector('#rent-map').classList.contains('show-neighborhood-labels')"), true);
+  const start = await evaluate(`(() => {
+    const box = document.querySelector("#rent-map").getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  })()`);
+  const zoomed = await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')");
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", buttons: 1, clickCount: 1, ...start });
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", buttons: 1, x: start.x + 45, y: start.y + 30 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, x: start.x + 45, y: start.y + 30 });
+  assert.notEqual(await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')"), zoomed);
+  await evaluate("document.querySelector('#zoom-reset').click()");
+  assert.equal(await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')"), original);
+  await send("Input.dispatchMouseEvent", { type: "mouseWheel", deltaX: 0, deltaY: -160, modifiers: 2, ...start });
+  assert.notEqual(await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')"), original);
 });

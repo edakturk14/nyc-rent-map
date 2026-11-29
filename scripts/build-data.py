@@ -18,7 +18,7 @@ def project_features(features):
         if feature["properties"]["boroname"] != "Staten Island"
     ]
     ratio = math.cos(math.radians(40.73))
-    c, s = math.cos(math.radians(25)), math.sin(math.radians(25))
+    c, s = math.cos(math.radians(43)), math.sin(math.radians(43))
 
     def rotate(point):
         lon, lat = point
@@ -137,20 +137,22 @@ def place_labels(anchors, order, width, height):
     angles = [math.radians(deg) for deg in (0, 180, 90, 270, 45, 135, 225, 315, 22.5, 157.5,
                                              202.5, 337.5, 67.5, 112.5, 247.5, 292.5)]
     placements = {}
-    for index in order:
+    for rank, index in enumerate(order):
         _, (ax, ay) = anchors[index]
         offsets = [(0, 0)] + [(math.cos(a) * radius, math.sin(a) * radius)
-                             for radius in range(5, max(width, height), 5) for a in angles]
+                             for radius in range(5, 66 if rank < 10 else 26, 5) for a in angles]
         for dx, dy in offsets:
             x, y = round(ax + dx), round(ay + dy)
-            if not (35 <= x <= width - 35 and 16 <= y <= height - 16):
+            if not (34 <= x <= width - 34 and 16 <= y <= height - 16):
                 continue
-            if any(abs(x - px) < 69 and abs(y - py) < 32 for px, py, *_ in placements.values()):
+            if any(visible and abs(x - px) < 65 and abs(y - py) < 30 for px, py, _, _, visible in placements.values()):
                 continue
-            placements[index] = [x, y, round(ax), round(ay)]
+            placements[index] = [x, y, round(ax), round(ay), True]
             break
         else:
-            raise ValueError(f"No available label position for rent index {index}")
+            if rank < 10:
+                raise ValueError(f"No available label position for top rent index {index}")
+            placements[index] = [round(ax), round(ay), round(ax), round(ay), False]
     return [placements[i] for i in range(len(anchors))]
 
 
@@ -169,7 +171,7 @@ def update_ranking(city, rents, order):
         name, borough, url = (escape(row[key], quote=True) for key in ("neighborhood", "borough", "source_url"))
         entries.append(
             f'        <li><button type="button" class="rank-row" data-rent-id="{i}" data-rent="{rent}" '
-            f'data-source="{url}" data-bucket="bucket-{bucket}" aria-pressed="false" disabled>'
+            f'data-source="{url}" data-bucket="bucket-{bucket}" data-listings="{int(row["listing_count"])}" aria-pressed="false" disabled>'
             f'<span class="rank-number">{rank:02}</span><span><span class="rank-name">{name}</span>'
             f'<span class="rank-borough">{borough}</span></span>'
             f'<span class="rank-rent bucket-{bucket}">${rent:,}</span></button></li>'
