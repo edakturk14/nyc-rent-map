@@ -94,8 +94,9 @@ function targetPoint(selector) {
       for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) {
         const loc = new DOMPoint(box.x + box.width*i/20, box.y + box.height*j/20);
         const p = loc.matrixTransform(path.getScreenCTM());
-        if (path.isPointInFill(loc) && document.elementFromPoint(p.x, p.y) === path) {
-          return { x: p.x, y: p.y };
+        const x = Math.round(p.x), y = Math.round(p.y);
+        if (path.isPointInFill(loc) && document.elementFromPoint(x, y) === path) {
+          return { x, y };
         }
       }
     }
@@ -111,6 +112,11 @@ const detail = `[
 ]`;
 const row = name => `[...document.querySelectorAll(".rank-row")].find(
   row => row.querySelector(".rank-name").textContent === ${JSON.stringify(name)})`;
+const tightMap = `(() => {
+  const map = document.querySelector("#rent-map").getBoundingClientRect();
+  const land = document.querySelector(".map-area").parentNode.getBoundingClientRect();
+  return land.width >= map.width * .94 && land.height >= map.height * .94;
+})()`;
 
 async function screenshot({ send, evaluate }, file, full = false) {
   if (!process.env.SCREENSHOT_DIR) return;
@@ -131,6 +137,7 @@ async function shareCard({ send, evaluate }) {
     map.querySelector(".highlight").replaceChildren();
     const heading = document.querySelector(".masthead").cloneNode(true);
     const key = document.querySelector(".map-key").cloneNode(true);
+    key.querySelector(".map-controls").remove();
     const city = document.querySelector(".city-card").cloneNode(true);
     const style = document.createElement("style");
     style.textContent = \`
@@ -140,7 +147,7 @@ async function shareCard({ send, evaluate }) {
       .masthead h1 { font-size: 64px; line-height: 1; }
       .masthead .snapshot { margin-block: 16px 22px; }
       .city-card { width: max-content; padding-right: 42px; margin-bottom: 20px; }
-      .map-key { max-width: 490px; }
+      .map-key { display: block; max-width: 490px; }
       #rent-map { width: 100%; height: 570px; border: 1px solid var(--rule); background: var(--water); }
     \`;
     document.head.append(style);
@@ -168,8 +175,20 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
   assert.equal(await evaluate("document.querySelector('.map-key').getBoundingClientRect().bottom <= innerHeight"), true);
   assert.equal(await evaluate(`(() => {
     const frame = document.querySelector(".map-frame").getBoundingClientRect();
-    return frame.width >= document.querySelector(".layout").clientWidth * .60 && frame.bottom <= innerHeight;
+    const section = document.querySelector(".map-section").getBoundingClientRect();
+    return section.width >= document.querySelector(".layout").clientWidth * .60 && frame.bottom <= innerHeight;
   })()`), true);
+  assert.equal(await evaluate(tightMap), true);
+  const priceSize = await evaluate('parseFloat(getComputedStyle(document.querySelector(".map-label text")).fontSize) * document.querySelector("#rent-map").getScreenCTM().a');
+  assert.ok(priceSize >= 10 && priceSize <= 11);
+  assert.equal(await evaluate(`(() => {
+    const center = name => document.querySelector('.map-area[aria-label^="' + name + ',"]').getBBox();
+    const chelsea = center("Chelsea"), bedford = center("Bedford Park");
+    return chelsea.y - bedford.y > Math.abs(chelsea.x - bedford.x);
+  })()`), true);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.borough-names text')].map(label => label.textContent)"),
+    ["MANHATTAN", "BROOKLYN", "QUEENS", "BRONX"]);
+  assert.equal(await evaluate("document.querySelectorAll('.borough-outlines path[d]:not([d=\"\"])').length"), 4);
   assert.equal(await evaluate(`(() => {
     const top = [...document.querySelectorAll(".rank-row")].slice(0, 10);
     return top.every(row => getComputedStyle(document.querySelector('.map-label[data-rent-id="' + row.dataset.rentId + '"]')).display !== "none");
@@ -182,7 +201,7 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
   assert.deepEqual(await evaluate("[document.querySelector('#tooltip-name').textContent, document.querySelector('#tooltip-rent').textContent]"), ["Greenpoint", "$4,650"]);
   const missing = ".map-area.bucket-missing";
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await evaluate(targetPoint(missing)) });
-  assert.equal(await evaluate("document.querySelector('#tooltip-rent').textContent"), "No published median");
+  assert.equal(await evaluate("document.querySelector('#tooltip-rent').textContent"), "No data");
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab" });
   await evaluate(`document.querySelector(${JSON.stringify(greenpoint)}).focus({ preventScroll: true })`);
   assert.equal(await evaluate("document.querySelector('#map-tooltip').hidden"), true);
@@ -207,6 +226,12 @@ test("390px touch: tap twice, search for a no-data area, and return to the ranki
   await load(app, 390, 844, true);
   const { send, evaluate } = app;
   assert.deepEqual(await evaluate("[innerWidth, document.documentElement.scrollWidth]"), [390, 390]);
+  assert.equal(await evaluate(tightMap), true);
+  assert.equal(await evaluate(`(() => {
+    const buttons = document.querySelector(".map-controls").getBoundingClientRect();
+    const map = document.querySelector("#rent-map").getBoundingClientRect();
+    return buttons.bottom <= map.top && buttons.height >= 44;
+  })()`), true);
   const point = await evaluate(targetPoint('.map-area[aria-label^="Chelsea,"]'));
   async function tap() {
     await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
@@ -218,6 +243,13 @@ test("390px touch: tap twice, search for a no-data area, and return to the ranki
   ]);
   assert.equal(await evaluate("document.querySelector('#area-source').getBoundingClientRect().height >= 44"), true);
   await screenshot(app, "v3-390.png");
+  await evaluate(`(() => {
+    const map = document.querySelector("#rent-map").getBoundingClientRect();
+    const card = document.querySelector("#area-detail").getBoundingClientRect();
+    window.scrollBy({ top: map.bottom - card.top + 8, behavior: "instant" });
+  })()`);
+  await screenshot(app, "after-phone.png");
+  await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
   await tap();
   assert.equal(await evaluate("document.querySelector('#area-detail').hidden"), true);
   await evaluate(`(() => {
@@ -228,8 +260,8 @@ test("390px touch: tap twice, search for a no-data area, and return to the ranki
   })()`);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown" });
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter" });
-  assert.deepEqual((await evaluate(detail)).slice(0, 3), ["Park Slope", "No published median", null]);
-  assert.match(await evaluate("document.querySelector('#area-explanation').textContent"), /fewer than five/);
+  assert.deepEqual((await evaluate(detail)).slice(0, 3), ["Park Slope", "No data", null]);
+  assert.match(await evaluate("document.activeElement.getAttribute('aria-label')"), /No data$/);
   await evaluate("document.querySelector('#clear-selection').focus(); document.querySelector('#clear-selection').click()");
   assert.match(await evaluate("document.activeElement.getAttribute('aria-label')"), /^Park Slope,/);
   await evaluate(`(${row("Williamsburg")}).focus(); (${row("Williamsburg")}).click()`);
@@ -266,7 +298,8 @@ test("2560px and 320px: map labels do not overlap and the legend reflows", { tim
       ).map(() => i));
     })()`), []);
     const labelSize = `parseFloat(getComputedStyle(document.querySelector(".map-label text")).fontSize) * document.querySelector("#rent-map").getScreenCTM().a`;
-    assert.equal(await app.evaluate(labelSize) >= (width === 320 ? 7.5 : 11), true);
+    const size = await app.evaluate(labelSize);
+    assert.ok(width === 320 ? size >= 7.5 && size <= 8 : size >= 10 && size <= 18);
     await screenshot(app, `v3-${width}.png`);
   }
 });
@@ -293,6 +326,7 @@ test("static numbers survive a geometry failure; the error announces and retry w
 
 test("renters can keep a pin during hover, compare three rents, set a budget and navigate the map", { timeout: 20000 }, async t => {
   const app = await openBrowser(t);
+  await app.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await load(app, 1366, 768, false);
   const { send, evaluate } = app;
   await evaluate(`(async () => {
@@ -301,7 +335,6 @@ test("renters can keep a pin during hover, compare three rents, set a budget and
       row.click();
       document.querySelector("#compare-toggle").click();
     }
-    window.scrollTo({ top: 0, behavior: "instant" });
   })()`);
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#compare-list strong')].map(x => x.textContent)"), [
     "Chelsea · $6,200", "Williamsburg · $4,850", "Fort Greene · $4,700",
@@ -310,6 +343,7 @@ test("renters can keep a pin during hover, compare three rents, set a budget and
     "Manhattan · +$1,500 vs. lowest", "Brooklyn · +$150 vs. lowest", "Brooklyn · lowest in comparison",
   ]);
   const greenpoint = '.map-area[aria-label^="Greenpoint,"]';
+  await evaluate("document.querySelector('.map-frame').scrollIntoView({ block: 'nearest', behavior: 'instant' })");
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await evaluate(targetPoint(greenpoint)) });
   assert.equal(await evaluate("document.querySelector('#tooltip-name').textContent"), "Greenpoint");
   assert.equal(await evaluate("document.querySelector('#area-name').textContent"), "Fort Greene");

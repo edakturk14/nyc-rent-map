@@ -215,7 +215,6 @@ h2 {
   font: 650 1rem/1.15 var(--serif);
   font-variant-numeric: lining-nums tabular-nums;
 }
-#area-explanation { margin: .22rem 0 .6rem; font-size: .8rem; color: var(--secondary); }
 .area-actions { grid-column: 1 / -1; display: flex; gap: .3rem 1rem; flex-wrap: wrap; }
 .area-note { margin-top: .25rem; font-size: .78rem; line-height: 1.35; color: var(--secondary); }
 #source-note { grid-column: 1 / -1; margin: 0 0 .65rem; }
@@ -253,6 +252,7 @@ h2 {
 
 .map-frame {
   position: relative;
+  margin-inline: auto;
   border: 1px solid var(--rule);
   background: var(--water);
 }
@@ -260,7 +260,7 @@ h2 {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 750 / 712;
+  aspect-ratio: 504 / 704;
   touch-action: pan-y;
 }
 #rent-map:focus { outline: none; }
@@ -268,12 +268,12 @@ h2 {
 .is-dragging #rent-map, .is-dragging .map-area, .is-dragging .map-label rect { cursor: grabbing; }
 .map-frame noscript { display: block; padding: 1rem; }
 .map-controls {
-  position: absolute;
-  top: .45rem;
-  right: .45rem;
+  grid-area: controls;
   display: flex;
-  gap: .15rem;
+  align-items: center;
 }
+.map-controls span { margin-right: .55rem; font-size: .75rem; color: var(--secondary); }
+.map-controls button + button { border-inline-start: 0; }
 .map-controls button {
   min-height: 44px;
   min-width: 44px;
@@ -313,7 +313,26 @@ h2 {
   vector-effect: non-scaling-stroke;
 }
 .highlight .halo { stroke: #fbf8ef; stroke-width: 5.6; }
-.map-labels, .highlight, .leader-lines, .compare-outlines { pointer-events: none; }
+.map-labels, .highlight, .leader-lines, .compare-outlines, .borough-outlines, .borough-names { pointer-events: none; }
+.borough-outlines path {
+  fill: none;
+  stroke: #77796b;
+  stroke-opacity: .48;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.borough-names text {
+  fill: #565c51;
+  stroke: var(--water);
+  stroke-width: 2.5;
+  paint-order: stroke;
+  dominant-baseline: central;
+  text-anchor: middle;
+  font: 650 23px var(--mono);
+  letter-spacing: .13em;
+}
+.show-neighborhood-labels .borough-names { display: none; }
 .leader-lines line { stroke: #665b4f; stroke-width: 1.25; vector-effect: non-scaling-stroke; }
 .compare-outlines path { fill: none; stroke-width: 2.4; stroke-dasharray: 4 2; vector-effect: non-scaling-stroke; }
 .compare-0 { stroke: #165b6a; --compare: #165b6a; }
@@ -331,15 +350,21 @@ h2 {
   paint-order: stroke;
   dominant-baseline: central;
   text-anchor: middle;
-  font-size: 20px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -.015em;
 }
 .map-key {
+  display: grid;
+  grid-template: "title controls" auto "legend legend" auto / minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .8rem;
   margin: 0 0 .55rem;
   text-align: center;
 }
+.map-key .snapshot { grid-area: title; }
 .map-key ul {
+  grid-area: legend;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .28rem .48rem;
@@ -490,8 +515,11 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
 @media (max-width: 540px) {
   .masthead-date { flex-direction: column; gap: .18rem; }
   .masthead-date .date-divider { display: none; }
-  .map-controls { gap: 0; }
-  .map-controls button + button { border-inline-start: 0; }
+}
+@media (min-width: 550px) {
+  .map-key { grid-template-areas: "title controls" "legend controls"; }
+  .map-frame { width: min(100%, calc(760px * var(--map-ratio, .716) + 2px)); }
+  .map-labels text { font-size: 16px; }
 }
 @media (min-width: 860px) {
   .layout {
@@ -504,8 +532,7 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
   .neighborhood-search { grid-column: 1; grid-row: 1; align-self: start; }
   .map-section { grid-column: 1; grid-row: 2; }
   .rank-section { grid-column: 2; grid-row: 1 / 3; padding-top: .7rem; }
-  #rent-map { height: clamp(390px, calc(100svh - 300px), 760px); }
-  .map-labels text { font-size: 18px; }
+  .map-frame { width: min(100%, calc(clamp(390px, 100svh - 300px, 760px) * var(--map-ratio, .716) + 2px)); }
   .sources { grid-column: 1 / -1; }
   .area-detail { left: auto; width: min(23rem, 42vw); right: max(1rem, calc((100vw - 1680px) / 2)); }
   body:has(#area-detail:not([hidden])) { padding-bottom: 0; }
@@ -515,11 +542,9 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
   .masthead { padding-block: 1.4rem 1rem; }
 }
 @media (min-width: 1600px) {
+  .map-labels text { font-size: 12px; }
   .rank-name, .rank-rent { font-size: .94rem; }
   .rank-borough { font-size: .75rem; }
   .rank-row { gap: .55rem; }
   #rank-list { gap: 0 1.05rem; }
-}
-@media (max-height: 540px) and (min-width: 860px) {
-  #rent-map { height: 390px; }
 }

@@ -7,7 +7,6 @@ const details = $("#area-detail");
 const clear = $("#clear-selection");
 const back = $("#back-to-list");
 const source = $("#area-source");
-const explanation = $("#area-explanation");
 const tooltip = $("#map-tooltip");
 const search = $("#neighborhood-search");
 const query = $("#search-input");
@@ -41,9 +40,10 @@ function normalize(text) {
   return text.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function buildMap({ areas, width, height, labels }) {
+function buildMap({ areas, boroughs, width, height, labels }) {
   map.setAttribute("viewBox", `0 0 ${width} ${height}`);
   map.style.aspectRatio = `${width} / ${height}`;
+  frame.style.setProperty("--map-ratio", width / height);
   const defs = svg("defs");
   const pattern = svg("pattern", { id: "missing-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(32)" });
   pattern.append(
@@ -52,6 +52,14 @@ function buildMap({ areas, width, height, labels }) {
   );
   defs.append(pattern);
   const areaLayer = svg("g");
+  const boroughOutlines = svg("g", { class: "borough-outlines", "aria-hidden": "true" });
+  const boroughNames = svg("g", { class: "borough-names", "aria-hidden": "true" });
+  for (const [name, x, y, angle, d] of boroughs) {
+    boroughOutlines.append(svg("path", { d }));
+    const label = svg("text", { transform: `translate(${x} ${y}) rotate(${angle})` });
+    label.textContent = name.toUpperCase();
+    boroughNames.append(label);
+  }
   const outline = svg("g", { class: "highlight", "aria-hidden": "true" });
   const compareOutlines = svg("g", { class: "compare-outlines", "aria-hidden": "true" });
   const lineLayer = svg("g", { class: "leader-lines", "aria-hidden": "true" });
@@ -85,7 +93,7 @@ function buildMap({ areas, width, height, labels }) {
   }
 
   function price(selection) {
-    return selection.rent == null ? "No published median" : dollars.format(selection.rent);
+    return selection.rent == null ? "No data" : dollars.format(selection.rent);
   }
 
   function render() {
@@ -110,12 +118,6 @@ function buildMap({ areas, width, height, labels }) {
       sample.textContent = card.rent == null ? "" : `${card.listings.toLocaleString("en-US")} listings · approximate boundary`;
       if (card.url) source.href = card.url;
       else source.removeAttribute("href");
-      explanation.hidden = card.rent != null;
-      if (card.rent == null) {
-        explanation.textContent = card.muted
-          ? "This is a nonresidential or park area, not included in the rent snapshot."
-          : "“Too few” means no published median in this snapshot or fewer than five source listings.";
-      }
       const inCompare = compare.includes(card);
       compareToggle.hidden = !pinned || card.rent == null;
       compareToggle.disabled = !inCompare && compare.length >= 3;
@@ -260,7 +262,8 @@ function buildMap({ areas, width, height, labels }) {
     }
     $("#tooltip-name").textContent = selection.name;
     $("#tooltip-rent").textContent = price(selection);
-    $("#tooltip-source").textContent = selection.url ? "Zumper · click to see source" : "No rent in this snapshot";
+    $("#tooltip-source").hidden = !selection.url;
+    $("#tooltip-source").textContent = selection.url ? "Zumper · click to see source" : "";
     tooltip.hidden = false;
     const bounds = frame.getBoundingClientRect();
     const maxLeft = bounds.width - tooltip.offsetWidth - 8;
@@ -306,14 +309,14 @@ function buildMap({ areas, width, height, labels }) {
     const text = svg("text", { x: 0, y: 0 });
     text.textContent = `$${(Math.floor((selection.rent + 50) / 100) / 10).toFixed(1)}k`;
     label.append(text);
-    const target = svg("rect", { x: -29, y: -13, width: 58, height: 26 });
+    const target = svg("rect", { x: -23, y: -11, width: 46, height: 22 });
     label.append(target);
     labelLayer.append(label);
     keys.set(label, selection);
     selection.label = label;
     labelNodes.push({ label, x, y });
   }
-  map.append(defs, areaLayer, lineLayer, compareOutlines, outline, labelLayer);
+  map.append(defs, areaLayer, boroughOutlines, boroughNames, lineLayer, compareOutlines, outline, labelLayer);
   navigation = addMapNavigation(map, frame, width, height, scale => {
     for (const { label, x, y } of labelNodes) label.setAttribute("transform", `translate(${x} ${y}) scale(${1 / scale})`);
     hover = null;

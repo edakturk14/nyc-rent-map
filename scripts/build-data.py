@@ -4,11 +4,19 @@ import csv
 import json
 import math
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+MAP_HEIGHT = 704
+MAP_PADDING = 12
+BOROUGH_LABELS = {
+    "Manhattan": (-74.010, 40.791, -60),
+    "Brooklyn": (-73.950, 40.605, 0),
+    "Queens": (-73.784, 40.694, 0),
+    "Bronx": (-73.825, 40.869, 0),
+}
 
 
 def project_features(features):
@@ -18,27 +26,23 @@ def project_features(features):
         if feature["properties"]["boroname"] != "Staten Island"
     ]
     ratio = math.cos(math.radians(40.73))
-    c, s = math.cos(math.radians(43)), math.sin(math.radians(43))
 
-    def rotate(point):
+    def north_up(point):
         lon, lat = point
-        x, y = (lon + 74) * ratio, 40.92 - lat
-        return x * c - y * s, x * s + y * c
+        return lon * ratio, -lat
 
-    xs, ys = zip(*(rotate(p) for _, shape in polygons for polygon in shape
+    xs, ys = zip(*(north_up(p) for _, shape in polygons for polygon in shape
                    for ring in polygon for p in ring))
     left, top = min(xs), min(ys)
-    scale = 680 / (max(ys) - top)
+    scale = (MAP_HEIGHT - 2 * MAP_PADDING) / (max(ys) - top)
 
-    def project(ring):
-        return [
-            (round(22 + (x - left) * scale, 2), round(16 + (y - top) * scale, 2))
-            for x, y in map(rotate, ring)
-        ]
+    def project(point):
+        x, y = north_up(point)
+        return (round(MAP_PADDING + (x - left) * scale, 2), round(MAP_PADDING + (y - top) * scale, 2))
 
-    width = math.ceil(44 + (max(xs) - left) * scale)
-    return width, [
-        (props, [[project(ring) for ring in polygon] for polygon in shape])
+    width = math.ceil(2 * MAP_PADDING + (max(xs) - left) * scale)
+    return width, project, [
+        (props, [[list(map(project, ring)) for ring in polygon] for polygon in shape])
         for props, shape in polygons
     ]
 
@@ -113,6 +117,10 @@ def svg_path(shape):
     return "".join(parts)
 
 
+def borough_outline(edges):
+    return "".join(f"M{x},{y} {u},{v}" for ((x, y), (u, v)), count in edges.items() if count == 1)
+
+
 def label_anchor(shape):
     best = (0, None)
     for polygon in shape:
@@ -145,7 +153,7 @@ def place_labels(anchors, order, width, height):
             x, y = round(ax + dx), round(ay + dy)
             if not (34 <= x <= width - 34 and 16 <= y <= height - 16):
                 continue
-            if any(visible and abs(x - px) < 65 and abs(y - py) < 30 for px, py, _, _, visible in placements.values()):
+            if any(visible and abs(x - px) < 49 and abs(y - py) < 23 for px, py, _, _, visible in placements.values()):
                 continue
             placements[index] = [x, y, round(ax), round(ay), True]
             break
@@ -184,8 +192,7 @@ def update_ranking(city, rents, order):
 
 
 def build(source):
-    width, shapes = project_features(json.loads(source.read_text())["features"])
-    height = 712
+    width, project, shapes = project_features(json.loads(source.read_text())["features"])
     with (ROOT / "data/rents.csv").open(newline="") as file:
         rows = list(csv.DictReader(file))
     city, = (row for row in rows if row["map_status"] == "Citywide")
@@ -198,7 +205,13 @@ def build(source):
         joined.update(dict.fromkeys(codes, i))
 
     areas, anchors = [], {}
+    borough_edges = defaultdict(Counter)
     for (props, raw_shape), (_, shape) in zip(shapes, simplify_shapes(shapes)):
+        edges = borough_edges[props["boroname"]]
+        for polygon in shape:
+            for ring in polygon:
+                points = [(round(x), round(y)) for x, y in ring]
+                edges.update(tuple(sorted((a, b))) for a, b in zip(points, points[1:] + points[:1]) if a != b)
         index = joined.pop(props["nta2020"], None)
         areas.append({
             "name": props["ntaname"],
@@ -217,9 +230,11 @@ def build(source):
     order = sorted(range(len(rents)), key=lambda i: (-int(rents[i]["median_1br_rent"]), rents[i]["neighborhood"]))
     result = {
         "width": width,
-        "height": height,
+        "height": MAP_HEIGHT,
         "areas": areas,
-        "labels": place_labels(anchors, order, width, height),
+        "boroughs": [[name, *map(round, project((lon, lat))), angle, borough_outline(borough_edges[name])]
+                     for name, (lon, lat, angle) in BOROUGH_LABELS.items()],
+        "labels": place_labels(anchors, order, width, MAP_HEIGHT),
     }
     (ROOT / "data/map.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
     update_ranking(city, rents, order)
