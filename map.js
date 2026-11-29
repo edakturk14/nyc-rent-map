@@ -44,6 +44,11 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   map.setAttribute("viewBox", `0 0 ${width} ${height}`);
   map.style.aspectRatio = `${width} / ${height}`;
   frame.style.setProperty("--map-ratio", width / height);
+  const fitDesktopLabels = () => {
+    if (map.clientWidth) map.style.setProperty("--desktop-rent-label-size", `${12 * width / map.clientWidth}px`);
+  };
+  fitDesktopLabels();
+  new ResizeObserver(fitDesktopLabels).observe(map);
   const defs = svg("defs");
   const pattern = svg("pattern", { id: "missing-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(32)" });
   pattern.append(

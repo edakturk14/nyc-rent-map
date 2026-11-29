@@ -532,7 +532,8 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
   .neighborhood-search { grid-column: 1; grid-row: 1; align-self: start; }
   .map-section { grid-column: 1; grid-row: 2; }
   .rank-section { grid-column: 2; grid-row: 1 / 3; padding-top: .7rem; }
-  .map-frame { width: min(100%, calc(clamp(390px, 100svh - 300px, 760px) * var(--map-ratio, .716) + 2px)); }
+  .map-frame { width: 100%; }
+  .map-labels text { font-size: var(--desktop-rent-label-size, 12px); }
   .sources { grid-column: 1 / -1; }
   .area-detail { left: auto; width: min(23rem, 42vw); right: max(1rem, calc((100vw - 1680px) / 2)); }
   body:has(#area-detail:not([hidden])) { padding-bottom: 0; }
@@ -542,7 +543,6 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
   .masthead { padding-block: 1.4rem 1rem; }
 }
 @media (min-width: 1600px) {
-  .map-labels text { font-size: 12px; }
   .rank-name, .rank-rent { font-size: .94rem; }
   .rank-borough { font-size: .75rem; }
   .rank-row { gap: .55rem; }

@@ -117,14 +117,30 @@ const tightMap = `(() => {
   const land = document.querySelector(".map-area").parentNode.getBoundingClientRect();
   return land.width >= map.width * .94 && land.height >= map.height * .94;
 })()`;
+const desktopMapFillsColumn = `(() => {
+  const frame = document.querySelector(".map-frame").getBoundingClientRect();
+  const section = document.querySelector(".map-section").getBoundingClientRect();
+  return section.width >= document.querySelector(".layout").clientWidth * .60 &&
+    Math.abs(frame.width - section.width) < 1;
+})()`;
+const overlappingLabels = `(() => {
+  const labels = [...document.querySelectorAll(".map-label text")].map(label => label.getBoundingClientRect()).filter(box => box.width);
+  return labels.flatMap((a, i) => labels.slice(i + 1).filter(b =>
+    a.right + 1 > b.left && b.right + 1 > a.left && a.bottom + 1 > b.top && b.bottom + 1 > a.top
+  ).map(() => i));
+})()`;
+const scrollToArea = selector => `document.querySelector(${JSON.stringify(selector)})
+  .scrollIntoView({ block: 'nearest', behavior: 'instant' })`;
 
-async function screenshot({ send, evaluate }, file, full = false) {
+async function screenshot({ send, evaluate }, file, fullMap = false) {
   if (!process.env.SCREENSHOT_DIR) return;
-  const clip = full ? await evaluate(`({
-    x: 0, y: 0, width: innerWidth, height: document.documentElement.scrollHeight, scale: 1
+  const clip = fullMap ? await evaluate(`({
+    x: 0, y: 0, width: innerWidth,
+    height: Math.max(innerHeight, Math.ceil(document.querySelector(".map-frame").getBoundingClientRect().bottom + scrollY) + 72),
+    scale: 1
   })`) : undefined;
   const { data } = await send("Page.captureScreenshot", {
-    format: "png", captureBeyondViewport: full, clip,
+    format: "png", captureBeyondViewport: fullMap, clip,
   });
   await writeFile(join(process.env.SCREENSHOT_DIR, file), Buffer.from(data, "base64"));
 }
@@ -173,14 +189,11 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
     row => Number(row.querySelector(".rank-rent").textContent.replace(/[^0-9]/g, ""))
   ).map((n, i, a) => !i || n <= a[i]).filter(ok => !ok)`), []);
   assert.equal(await evaluate("document.querySelector('.map-key').getBoundingClientRect().bottom <= innerHeight"), true);
-  assert.equal(await evaluate(`(() => {
-    const frame = document.querySelector(".map-frame").getBoundingClientRect();
-    const section = document.querySelector(".map-section").getBoundingClientRect();
-    return section.width >= document.querySelector(".layout").clientWidth * .60 && frame.bottom <= innerHeight;
-  })()`), true);
+  assert.equal(await evaluate(desktopMapFillsColumn), true);
   assert.equal(await evaluate(tightMap), true);
+  assert.deepEqual(await evaluate(overlappingLabels), []);
   const priceSize = await evaluate('parseFloat(getComputedStyle(document.querySelector(".map-label text")).fontSize) * document.querySelector("#rent-map").getScreenCTM().a');
-  assert.ok(priceSize >= 10 && priceSize <= 11);
+  assert.ok(priceSize >= 11 && priceSize <= 13);
   assert.equal(await evaluate(`(() => {
     const center = name => document.querySelector('.map-area[aria-label^="' + name + ',"]').getBBox();
     const chelsea = center("Chelsea"), bedford = center("Bedford Park");
@@ -197,9 +210,11 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
   assert.equal(await evaluate("document.querySelector('#rank-list').scrollHeight === document.querySelector('#rank-list').clientHeight"), true);
 
   const greenpoint = '.map-area[aria-label^="Greenpoint,"]';
+  await evaluate(scrollToArea(greenpoint));
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await evaluate(targetPoint(greenpoint)) });
   assert.deepEqual(await evaluate("[document.querySelector('#tooltip-name').textContent, document.querySelector('#tooltip-rent').textContent]"), ["Greenpoint", "$4,650"]);
   const missing = ".map-area.bucket-missing";
+  await evaluate(scrollToArea(missing));
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await evaluate(targetPoint(missing)) });
   assert.equal(await evaluate("document.querySelector('#tooltip-rent').textContent"), "No data");
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab" });
@@ -215,7 +230,7 @@ test("1366px desktop: all labels, highest-first ranking, hover, missing data, an
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowLeft" });
   assert.equal(await evaluate(`document.activeElement.matches(${JSON.stringify(`.map-area:not(${greenpoint})`)})`), true);
   await evaluate("document.activeElement.blur(); window.scrollTo(0, 0)");
-  await screenshot(app, "v3-1366.png");
+  await screenshot(app, "v4-1366.png", true);
   await shareCard(app);
   assert.deepEqual(app.exceptions, []);
 });
@@ -291,16 +306,17 @@ test("2560px and 320px: map labels do not overlap and the legend reflows", { tim
     await load(app, width, height, width === 320);
     const [content, viewport] = await app.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]");
     assert.equal(content, viewport);
-    assert.deepEqual(await app.evaluate(`(() => {
-      const labels = [...document.querySelectorAll(".map-label text")].map(label => label.getBoundingClientRect()).filter(box => box.width);
-      return labels.flatMap((a, i) => labels.slice(i + 1).filter(b =>
-        a.right + 1 > b.left && b.right + 1 > a.left && a.bottom + 1 > b.top && b.bottom + 1 > a.top
-      ).map(() => i));
-    })()`), []);
+    assert.deepEqual(await app.evaluate(overlappingLabels), []);
     const labelSize = `parseFloat(getComputedStyle(document.querySelector(".map-label text")).fontSize) * document.querySelector("#rent-map").getScreenCTM().a`;
     const size = await app.evaluate(labelSize);
-    assert.ok(width === 320 ? size >= 7.5 && size <= 8 : size >= 10 && size <= 18);
-    await screenshot(app, `v3-${width}.png`);
+    assert.ok(width === 320 ? size >= 7.5 && size <= 8 : size >= 11 && size <= 13);
+    if (width === 2560) {
+      assert.equal(await app.evaluate(desktopMapFillsColumn), true);
+      assert.equal(await app.evaluate(tightMap), true);
+      await screenshot(app, "v4-2560.png", true);
+    } else {
+      await screenshot(app, "v3-320.png");
+    }
   }
 });
 
@@ -343,7 +359,7 @@ test("renters can keep a pin during hover, compare three rents, set a budget and
     "Manhattan · +$1,500 vs. lowest", "Brooklyn · +$150 vs. lowest", "Brooklyn · lowest in comparison",
   ]);
   const greenpoint = '.map-area[aria-label^="Greenpoint,"]';
-  await evaluate("document.querySelector('.map-frame').scrollIntoView({ block: 'nearest', behavior: 'instant' })");
+  await evaluate(scrollToArea(greenpoint));
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await evaluate(targetPoint(greenpoint)) });
   assert.equal(await evaluate("document.querySelector('#tooltip-name').textContent"), "Greenpoint");
   assert.equal(await evaluate("document.querySelector('#area-name').textContent"), "Fort Greene");
@@ -362,7 +378,7 @@ test("renters can keep a pin during hover, compare three rents, set a budget and
   assert.equal(await evaluate("document.querySelector('#rent-map').classList.contains('show-neighborhood-labels')"), true);
   const start = await evaluate(`(() => {
     const box = document.querySelector("#rent-map").getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    return { x: box.left + box.width / 2, y: (Math.max(0, box.top) + Math.min(innerHeight, box.bottom)) / 2 };
   })()`);
   const zoomed = await evaluate("document.querySelector('#rent-map').getAttribute('viewBox')");
   await send("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", buttons: 1, clickCount: 1, ...start });
