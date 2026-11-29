@@ -261,6 +261,7 @@ h2 {
   height: auto;
   aspect-ratio: 504 / 704;
   touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
 }
 #rent-map:focus { outline: none; }
 .is-zoomed #rent-map { touch-action: none; cursor: grab; }
