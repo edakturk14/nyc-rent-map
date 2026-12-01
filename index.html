@@ -71,6 +71,24 @@
       </div>
       <p id="map-instructions" class="map-note">Tap or click a neighborhood for rent details. Use +/−, pinch, or Ctrl/⌘ + scroll to zoom, then drag to move the map. With a keyboard, use search or use arrow keys to move between priced areas and Enter to select.</p>
       <p class="map-note">Staten Island is outside this map’s coverage.</p>
+    </section>
+
+    <aside class="control-panel" aria-label="Rent tools">
+      <div class="city-card">
+        <p class="eyebrow">The citywide median</p>
+        <p class="city-value"><a href="https://www.zumper.com/rent-research/new-york-ny" id="city-rent">$4,769</a><span> / month</span></p>
+        <p class="city-date">Zumper snapshot, Nov 21, 2026</p>
+      </div>
+      <div class="budget-panel">
+        <label for="budget">My budget <span class="budget-unit">per month</span></label>
+        <input id="budget" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit" disabled>
+        <p id="budget-result" role="status">All 68 neighborhoods with published rents</p>
+      </div>
+      <section id="comparison" class="comparison" aria-labelledby="compare-heading" hidden>
+        <h2 id="compare-heading" tabindex="-1">Compare neighborhoods</h2>
+        <p>Monthly medians · November 21, 2026</p>
+        <ul id="compare-list"></ul>
+      </section>
       <aside id="area-detail" class="area-detail" aria-label="Selected neighborhood" hidden>
         <div class="area-copy" aria-live="polite">
           <p id="area-context" class="snapshot"></p>
@@ -87,24 +105,9 @@
         </div>
         <p class="area-note" id="source-note">Zumper defaults to All beds; its live figures may differ from the Nov 21 snapshot.</p>
       </aside>
-    </section>
+    </aside>
 
     <section class="rank-section" aria-labelledby="rank-heading">
-      <div class="city-card">
-        <p class="eyebrow">The citywide median</p>
-        <p class="city-value"><a href="https://www.zumper.com/rent-research/new-york-ny" id="city-rent">$4,769</a><span> / month</span></p>
-        <p class="city-date">Zumper snapshot, Nov 21, 2026</p>
-      </div>
-      <div class="budget-panel">
-        <label for="budget">My budget <span class="budget-unit">per month</span></label>
-        <input id="budget" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit" disabled>
-        <p id="budget-result" role="status">All 68 neighborhoods with published rents</p>
-      </div>
-      <section id="comparison" class="comparison" aria-labelledby="compare-heading" hidden>
-        <h2 id="compare-heading" tabindex="-1">Compare neighborhoods</h2>
-        <p>Monthly medians · November 21, 2026</p>
-        <ul id="compare-list"></ul>
-      </section>
       <h2 id="rank-heading" tabindex="-1">Neighborhood rents</h2>
       <p class="rank-help">Highest to lowest. Select a neighborhood to find it on the map.</p>
       <ol id="rank-list">

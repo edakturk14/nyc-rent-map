@@ -215,7 +215,10 @@ function buildMap({ areas, boroughs, width, height, labels }) {
   function makeVisible(selection, always = false) {
     navigation?.reveal(selection.shape);
     const box = selection.shape.getBoundingClientRect();
-    const bottom = details.hidden ? innerHeight : details.getBoundingClientRect().top;
+    const card = details.getBoundingClientRect();
+    const mapBox = map.getBoundingClientRect();
+    const coversMap = !details.hidden && card.right > mapBox.left && card.left < mapBox.right;
+    const bottom = coversMap ? card.top : innerHeight;
     const center = (box.top + box.bottom) / 2;
     if (always || center < 44 || center > bottom - 16) {
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
