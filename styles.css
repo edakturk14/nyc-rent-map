@@ -177,6 +177,7 @@ h2 {
   border: 0;
   border-bottom: 1px solid var(--rule);
   background: transparent;
+  color: var(--ink);
   text-align: left;
 }
 .search-results button:hover, .search-results button:focus-visible { background: var(--wash); }
