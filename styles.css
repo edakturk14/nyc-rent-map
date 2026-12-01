@@ -521,10 +521,9 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
   .map-key ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
-  .edition-line { font-size: .57rem; letter-spacing: .06em; margin-bottom: .95rem; }
-  .edition-line span:nth-child(2) { display: none; }
-  .masthead { padding-bottom: 1rem; }
-  h1 { margin-block: .6rem .8rem; }
+  .edition-line { display: none; }
+  .masthead { margin-top: .65rem; padding-bottom: .7rem; }
+  h1 { margin-block: .45rem .55rem; font-size: clamp(2.2rem, 9.5vw, 2.6rem); }
   .masthead-date { flex-direction: column; gap: .18rem; }
   .masthead-date .date-divider { display: none; }
 }
