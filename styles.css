@@ -168,6 +168,7 @@ h2 {
 .search-results button {
   display: flex;
   width: 100%;
+  color: var(--ink);
   align-items: center;
   justify-content: space-between;
   gap: .65rem;
