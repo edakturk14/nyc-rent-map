@@ -519,6 +519,8 @@ html:has(#area-detail:not([hidden])) { scroll-padding-bottom: var(--sheet-space,
   .map-key ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
+  h1 { font-size: clamp(1.65rem, 7.5vw, 2.1rem); }
+  h1 em { white-space: normal; }
   .masthead-date { flex-direction: column; gap: .18rem; }
   .masthead-date .date-divider { display: none; }
 }
